@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean Video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- background glass panels -->
+  <div class="bg" aria-hidden="true">
+    <span class="glow glow-bl"></span>
+    <span class="glow glow-r"></span>
+    <span class="glow glow-tr"></span>
+
+    <span class="pane p1"></span>
+    <span class="pane p2"></span>
+    <span class="pane p3"></span>
+    <span class="pane p4 green"></span>
+    <span class="pane p5"></span>
+    <span class="pane p6"></span>
+    <span class="pane p7"></span>
+
+    <span class="pane p8 green bright"></span>
+    <span class="pane p9 blue bright"></span>
+    <span class="pane p10"></span>
+    <span class="pane p11 blue"></span>
+    <span class="pane p12 green"></span>
+    <span class="pane p13"></span>
+  </div>
+
+  <header class="nav">
+    <a class="brand" href="#">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M10 6.5c0-3 3.2-4.8 5.8-3.3l19 11.6c2.5 1.5 2.5 5 0 6.5L15.8 32.9C13.2 34.4 10 32.6 10 29.6Z" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round"/>
+      </svg>
+      <span>Clean <em>Video</em></span>
+    </a>
+    <nav class="links">
+      <a class="active" href="#">Home</a>
+      <a href="#features">Features</a>
+      <a href="#">Pricing</a>
+      <a href="#">About</a>
+      <a href="#">Help</a>
+    </nav>
+    <div class="actions">
+      <button class="icon-btn" id="theme" aria-label="Toggle theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="view show" id="view-home">
+    <section class="hero">
+      <svg class="hero-mark" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3dfb8f"/>
+            <stop offset="1" stop-color="#12c8b4"/>
+          </linearGradient>
+          <linearGradient id="g2" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#0aa8a0"/>
+            <stop offset="1" stop-color="#2bf0a0"/>
+          </linearGradient>
+          <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#22e383"/>
+            <stop offset="1" stop-color="#0b7f78"/>
+          </linearGradient>
+        </defs>
+        <!-- outer rounded triangle, three faceted faces -->
+        <path d="M22 18c0-10 10.5-15.5 19-10.4l64 39c8 5 8 16.6 0 21.6l-64 39C32.5 112.4 22 106.8 22 96.8Z" fill="url(#g1)"/>
+        <path d="M22 60V96.8c0 10 10.5 15.6 19 10.4l64-39c4-2.5 6-6.5 6-10.4Z" fill="url(#g2)" opacity=".9"/>
+        <path d="M22 18c0-10 10.5-15.5 19-10.4L44 9.4V60H22Z" fill="url(#g3)" opacity=".55"/>
+        <!-- inner dark play -->
+        <path d="M44 38.5c0-3.4 3.7-5.5 6.6-3.7l35 21.4c2.8 1.7 2.8 5.8 0 7.5l-35 21.4c-2.9 1.8-6.6-.3-6.6-3.7Z" fill="#082029"/>
+      </svg>
+
+      <h1>Clean <span>Video</span></h1>
+      <p class="sub">Remove unwanted parts. Keep what matters.</p>
+      <p class="tags">Fast <i></i> Easy <i></i> High Quality</p>
+
+      <div class="upload-card">
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="video/*,.mkv" hidden>
+          <svg class="cloud" viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 40h-5.5C8.6 40 4 35.4 4 29.6c0-5.3 3.9-9.7 9-10.4C14.8 10.5 22.6 4 32 4c9.1 0 16.7 6.1 18.8 14.4 5.8.6 10.2 5.4 10.2 11.3C61 35.4 56.4 40 50.7 40H44"/>
+            <path d="M32 46V24M24 31.5l8-8 8 8"/>
+          </svg>
+          <h2 id="drop-title">Upload Your Video</h2>
+          <p id="drop-text">Drag and drop your file here, or click to browse</p>
+          <span class="btn" id="choose">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5Z"/></svg>
+            Choose File
+          </span>
+          <div class="start-row" id="start-row"><button class="btn" id="start-file" type="button">Start Cleaning</button></div>
+        </label>
+        <div class="or">or paste a video link (MKV, MP4…)</div>
+        <form class="link-row" id="link-form">
+          <input type="url" id="link" placeholder="https://example.com/movie.mkv" required>
+          <button class="btn" type="submit">Clean Link</button>
+        </form>
+        <div class="error" id="home-error"></div>
+      </div>
+    </section>
+    </div>
+
+    <!-- processing -->
+    <div class="view" id="view-job">
+      <div class="panel">
+        <h2 id="job-name">Processing…</h2>
+        <p class="muted" id="job-sub">Your video is being analysed. You can keep this page open; it updates by itself.</p>
+        <div class="progress"><div id="job-bar"></div></div>
+        <div class="stage" id="job-stage">Waiting in line…</div>
+        <div class="error" id="job-error"></div>
+        <div class="row-actions"><a class="btn ghost" href="#/">Back</a></div>
+      </div>
+    </div>
+
+    <!-- review -->
+    <div class="view" id="view-review">
+      <div class="panel">
+        <h2 id="rev-name">Review</h2>
+        <p class="muted">Cut scenes are skipped and music is muted while you watch. Check the list, add anything the model missed, then watch or save a clean copy.</p>
+        <div class="review">
+          <div>
+            <div class="player-wrap">
+              <video id="player" controls playsinline preload="metadata"></video>
+              <span class="badge" id="badge"></span>
+            </div>
+            <div class="timeline" id="timeline" title="Red: cut · Blue: muted"></div>
+            <div class="legend"><span><i style="background:#ff5d6c"></i>Cut</span><span><i style="background:#1aa0e6"></i>Muted (music)</span></div>
+          </div>
+          <div>
+            <div class="seg-list" id="seg-list"></div>
+            <div class="add-row">
+              <select id="add-kind"><option value="cuts">Cut</option><option value="mutes">Mute</option></select>
+              <input id="add-start" placeholder="from 0:00">
+              <input id="add-end" placeholder="to 0:00">
+              <button class="btn ghost" id="add-btn" type="button">Add</button>
+              <button class="btn ghost" id="add-here" type="button" title="Cut 5s around the current position">Cut here</button>
+            </div>
+            <div class="hint">Thumbnails are blurred. Click one to reveal it.</div>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn" id="export-btn" type="button">Save Clean Copy</button>
+          <a class="btn ghost" id="download-btn" style="display:none">Download</a>
+          <span class="stage" id="export-stage"></span>
+          <span style="flex:1"></span>
+          <button class="btn danger" id="delete-btn" type="button">Delete</button>
+        </div>
+        <div class="error" id="rev-error"></div>
+      </div>
+    </div>
+
+    <section class="features" id="features">
+      <article class="feat">
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13.5 2.5 5 13.5h6l-1.5 8 8.5-11h-6Z"/></svg></div>
+        <div><h3>Ultra Fast</h3><p>Process your video in seconds</p></div>
+      </article>
+      <article class="feat">
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v5.6c0 4.7 3.1 8.6 7.5 10 4.4-1.4 7.5-5.3 7.5-10V5.6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div>
+        <div><h3>High Quality</h3><p>Keep the best quality</p></div>
+      </article>
+      <article class="feat">
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 6h9M17.5 6h3M3.5 12h3M11.5 12h9M3.5 18h7M15.5 18h5"/><circle cx="15" cy="6" r="2.3"/><circle cx="9" cy="12" r="2.3"/><circle cx="13" cy="18" r="2.3"/></svg></div>
+        <div><h3>Easy to Use</h3><p>Simple and intuitive</p></div>
+      </article>
+      <article class="feat">
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.6"/><circle cx="12" cy="14.6" r=".6" fill="currentColor"/></svg></div>
+        <div><h3>100% Secure</h3><p>Your files are safe</p></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="line"></span>
+    <span class="foot-text">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.6c0-1.6 1.7-2.5 3-1.7l11 6.9c1.3.8 1.3 2.6 0 3.4l-11 6.9c-1.3.8-3-.1-3-1.7Z" fill="currentColor"/></svg>
+      <b>Clean Video</b> <i></i> A smarter way to edit
+    </span>
+    <span class="line"></span>
+  </footer>
+
+<script src="app.js"></script>
+</body>
+</html>

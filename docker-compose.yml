@@ -1,0 +1,16 @@
+services:
+  clean-video:
+    build: .
+    image: clean-video
+    ports:
+      - "8000:8000"
+    volumes:
+      - clean-video-data:/data
+    restart: unless-stopped
+    # Optional tuning (lower = stricter):
+    # environment:
+    #   CV_NSFW_THRESHOLD: "0.25"
+    #   CV_MUSIC_THRESHOLD: "0.30"
+
+volumes:
+  clean-video-data:

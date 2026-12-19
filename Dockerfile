@@ -19,4 +19,5 @@ ENV CV_DATA_DIR=/data
 VOLUME /data
 EXPOSE 8000
 WORKDIR /srv/server
+HEALTHCHECK --interval=30s --timeout=5s CMD curl -fs http://localhost:8000/api/health || exit 1
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

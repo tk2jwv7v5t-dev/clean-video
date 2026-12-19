@@ -14,6 +14,12 @@
 ## التشغيل
 
 ```bash
+docker compose up --build
+```
+
+أو بدون compose:
+
+```bash
 docker build -t clean-video .
 docker run -p 8000:8000 -v clean-video-data:/data clean-video
 ```

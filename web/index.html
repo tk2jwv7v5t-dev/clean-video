@@ -98,11 +98,20 @@
           </span>
           <div class="start-row" id="start-row"><button class="btn" id="start-file" type="button">Start Cleaning</button></div>
         </label>
-        <div class="or">or paste a video link (MKV, MP4…)</div>
+        <div class="or" id="or-label">or paste a video link (MKV, MP4…)</div>
         <form class="link-row" id="link-form">
           <input type="url" id="link" placeholder="https://example.com/movie.mkv" required>
           <button class="btn" type="submit">Clean Link</button>
         </form>
+        <div class="opts">
+          <label class="opt" id="mode-wrap" hidden>Process on
+            <select id="mode"><option value="local">This device (private, free)</option><option value="server">Server</option></select>
+          </label>
+          <label class="opt" id="speed-wrap">Speed
+            <select id="speed"><option value="4">Fast</option><option value="2">Careful (slower, more precise)</option></select>
+          </label>
+        </div>
+        <p class="hint" id="local-hint">Your video is analysed on your own device and never uploaded. Keep this tab open and visible while it runs. Works best on a computer with Chrome or Edge.</p>
         <div class="error" id="home-error"></div>
       </div>
     </section>
@@ -116,7 +125,8 @@
         <div class="progress"><div id="job-bar"></div></div>
         <div class="stage" id="job-stage">Waiting in line…</div>
         <div class="error" id="job-error"></div>
-        <div class="row-actions"><a class="btn ghost" href="#/">Back</a></div>
+        <div class="analysis-stage" id="stage" aria-hidden="true"></div>
+        <div class="row-actions"><button class="btn ghost" id="job-back" type="button">Cancel</button></div>
       </div>
     </div>
 
@@ -124,6 +134,7 @@
     <div class="view" id="view-review">
       <div class="panel">
         <h2 id="rev-name">Review</h2>
+        <div class="warn" id="rev-warn"></div>
         <p class="muted">Cut scenes are skipped and music is muted while you watch. Check the list, add anything the model missed, then watch or save a clean copy.</p>
         <div class="review">
           <div>
@@ -153,6 +164,7 @@
           <span style="flex:1"></span>
           <button class="btn danger" id="delete-btn" type="button">Delete</button>
         </div>
+        <div class="hint" id="export-note" style="display:none">Saving a clean copy needs a Clean Video server (see the README). Here you can watch the cleaned version directly.</div>
         <div class="error" id="rev-error"></div>
       </div>
     </div>
@@ -186,6 +198,6 @@
     <span class="line"></span>
   </footer>
 
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

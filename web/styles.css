@@ -303,3 +303,17 @@ h1 span { color: var(--green); }
 .row-actions .stage { margin: 0; }
 .btn { justify-content: center; }
 .hero { padding: 0 16px; }
+
+/* ---------- local mode ---------- */
+.opts { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.opt { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.opt[hidden] { display: none; }
+.opt select { padding: 6px 10px; background: rgba(0,0,0,.22); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text); font: inherit; font-size: 14px; }
+[data-theme="light"] .opt select { background: rgba(255,255,255,.8); }
+.upload-card .hint { text-align: center; margin: 10px 4px 0; }
+.analysis-stage { position: relative; height: 0; overflow: hidden; }
+/* The video must stay rendered (so frames are produced) but is never visible while it plays fast. */
+.analysis-stage video { position: absolute; left: 0; top: 0; width: 320px; opacity: 0; pointer-events: none; }
+.warn { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(255, 190, 60, .12); border: 1px solid rgba(255, 190, 60, .45); color: #ffd27a; font-size: 14px; }
+[data-theme="light"] .warn { color: #8a5a00; }
+.warn:empty { display: none; }

@@ -3,8 +3,8 @@
   "main": "proxy.js",
   "compatibility_date": "2026-01-01",
   "vars": {
-    // Set this to your site's origin once it is deployed, e.g. "https://yourname.github.io"
-    "ALLOWED_ORIGIN": "*",
+    // Only this site may use the relay (origin = scheme + host, no path).
+    "ALLOWED_ORIGIN": "https://tk2jwv7v5t-dev.github.io",
     "MAX_BYTES": "21474836480"
   }
   // Optional per-IP rate limit (see https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/):

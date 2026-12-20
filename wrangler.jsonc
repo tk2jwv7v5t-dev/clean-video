@@ -1,0 +1,17 @@
+{
+  // One Cloudflare Worker that serves the site (web/) and the link relay (/relay).
+  // Deployed automatically by Cloudflare Workers Builds on every push (deploy command: npx wrangler deploy).
+  "name": "clean-video",
+  "main": "worker/proxy.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./web",
+    // Only /relay runs code; everything else is served as static files.
+    "run_worker_first": ["/relay", "/relay/*"]
+  },
+  "vars": {
+    // Origins allowed to use the relay: the GitHub Pages site and this Worker's own site.
+    "ALLOWED_ORIGIN": "https://tk2jwv7v5t-dev.github.io,https://clean-video.tk2jwv7v5t.workers.dev",
+    "MAX_BYTES": "21474836480"
+  }
+}

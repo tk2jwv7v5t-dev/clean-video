@@ -289,7 +289,7 @@ function renderWarn() {
 function thumbFor(s) {
   if (!job.local) return `/api/jobs/${job.id}/thumb?t=${((s.start + s.end) / 2).toFixed(1)}`;
   let best = null;
-  for (const t of job.thumbs || []) if (t.t >= s.start - 0.5 && t.t <= s.end + 0.5 && (!best || t.score > best.score)) best = t;
+  for (const th of job.thumbs || []) if (th.t >= s.start - 0.5 && th.t <= s.end + 0.5 && (!best || th.score > best.score)) best = th;
   return best?.url || '';
 }
 
@@ -370,8 +370,8 @@ $('add-btn').addEventListener('click', () => {
   save();
 });
 $('add-here').addEventListener('click', () => {
-  const t = player.currentTime;
-  segs.cuts.push({ start: Math.max(0, t - 3), end: t + 2 });
+  const now = player.currentTime;
+  segs.cuts.push({ start: Math.max(0, now - 3), end: now + 2 });
   save();
 });
 
@@ -379,8 +379,8 @@ $('add-here').addEventListener('click', () => {
 const inside = (list, t) => list.find((s) => t >= s.start && t < s.end);
 function enforce() {
   if (job && $('view-review').classList.contains('show') && player.readyState > 0) {
-    const t = player.currentTime;
-    const cut = inside(segs.cuts, t);
+    const now = player.currentTime;   // not "t": that name is the translation function
+    const cut = inside(segs.cuts, now);
     if (cut) player.currentTime = Math.min(job.duration, cut.end + 0.05);
     const mute = !!inside(segs.mutes, player.currentTime);
     const want = userMuted || mute;

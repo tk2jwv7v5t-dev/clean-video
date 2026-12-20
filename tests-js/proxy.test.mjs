@@ -89,3 +89,14 @@ test('upstream errors become a clear message', async () => {
   assert.equal(res.status, 502);
   assert.equal((await res.json()).detail, 'Could not reach that link.');
 });
+
+test('several allowed origins: each is echoed back, others are refused', async () => {
+  const env = { ALLOWED_ORIGIN: 'https://a.test, https://b.test' };
+  for (const o of ['https://a.test', 'https://b.test']) {
+    const r = await handle(req('https://example.com/a.mkv', { headers: { Origin: o } }), env, async () => video());
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('Access-Control-Allow-Origin'), o);
+  }
+  const bad = await handle(req('https://example.com/a.mkv', { headers: { Origin: 'https://c.test' } }), env, async () => video());
+  assert.equal(bad.status, 403);
+});

@@ -35,10 +35,16 @@ function checkTarget(raw, allowPrivate = false) {
   return u;
 }
 
+// ALLOWED_ORIGIN is "*" or a comma-separated list of origins (scheme + host, no path).
+function allowedOrigins(env) {
+  return String(env?.ALLOWED_ORIGIN || '*').split(',').map((o) => o.trim()).filter(Boolean);
+}
+
 function cors(env, origin) {
-  const allowed = env?.ALLOWED_ORIGIN || '*';
+  const list = allowedOrigins(env);
+  const any = list.includes('*');
   return {
-    'Access-Control-Allow-Origin': allowed === '*' ? '*' : origin === allowed ? origin : allowed,
+    'Access-Control-Allow-Origin': any ? '*' : list.includes(origin) ? origin : list[0],
     'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
     'Access-Control-Allow-Headers': 'Range',
     'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges, Content-Type',
@@ -63,7 +69,8 @@ async function handle(request, env = {}, fetchImpl = fetch) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(new RelayError(405, 'GET only.'), headers);
 
   try {
-    if (env.ALLOWED_ORIGIN && env.ALLOWED_ORIGIN !== '*' && origin && origin !== env.ALLOWED_ORIGIN) {
+    const list = allowedOrigins(env);
+    if (!list.includes('*') && origin && !list.includes(origin)) {
       throw new RelayError(403, 'This relay only serves the Clean Video site.');
     }
     if (env.LIMITER) {

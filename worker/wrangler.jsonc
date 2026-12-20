@@ -4,7 +4,7 @@
   "compatibility_date": "2026-01-01",
   "vars": {
     // Only this site may use the relay (origin = scheme + host, no path).
-    "ALLOWED_ORIGIN": "https://tk2jwv7v5t-dev.github.io",
+    "ALLOWED_ORIGIN": "https://tk2jwv7v5t-dev.github.io,https://clean-video.tk2jwv7v5t.workers.dev",
     "MAX_BYTES": "21474836480"
   }
   // Optional per-IP rate limit (see https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/):

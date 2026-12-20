@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node --test tests-js/schedule.test.mjs tests-js/proxy.test.mjs
+      - run: node --test tests-js/schedule.test.mjs tests-js/proxy.test.mjs tests-js/i18n.test.mjs
 
   deploy:
     needs: test

@@ -7,7 +7,7 @@ const MAX_REDIRECTS = 5;
 const OK_TYPES = [/^video\//, /^application\/octet-stream$/, /^binary\/octet-stream$/, /^application\/x-matroska$/, /^application\/mp4$/];
 const EXT_TYPES = { mkv: 'video/x-matroska', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 
-export class RelayError extends Error {
+class RelayError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
@@ -26,7 +26,7 @@ function isPrivateHost(host) {
   return !h.includes('.');   // bare hostnames like "intranet"
 }
 
-export function checkTarget(raw, allowPrivate = false) {
+function checkTarget(raw, allowPrivate = false) {
   let u;
   try { u = new URL(raw); } catch { throw new RelayError(400, 'That is not a valid link.'); }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new RelayError(400, 'Only http(s) links are supported.');
@@ -55,7 +55,7 @@ function fail(err, headers) {
   });
 }
 
-export async function handle(request, env = {}, fetchImpl = fetch) {
+async function handle(request, env = {}, fetchImpl = fetch) {
   const origin = request.headers.get('Origin') || '';
   const headers = cors(env, origin);
 
@@ -116,4 +116,5 @@ export async function handle(request, env = {}, fetchImpl = fetch) {
   }
 }
 
-export default { fetch: (request, env) => handle(request, env) };
+// One default export on purpose: the whole file can be pasted into the Cloudflare dashboard editor.
+export default { fetch: (request, env) => handle(request, env), handle, checkTarget };

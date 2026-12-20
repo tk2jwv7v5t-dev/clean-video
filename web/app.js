@@ -5,6 +5,7 @@
 import { analyze } from './local/analyzer.js';
 import { normalize } from './local/schedule.js';
 import { PROXY_URL } from './local/config.js';
+import { t, setLang, getLang, detectLang } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -32,9 +33,9 @@ function parseTime(str) {
 }
 function eta(sec) {
   if (sec == null || !Number.isFinite(sec)) return '';
-  if (sec < 90) return 'about a minute left';
-  if (sec < 5400) return `about ${Math.round(sec / 60)} min left`;
-  return `about ${(sec / 3600).toFixed(1)} h left`;
+  if (sec < 90) return t('eta.min1');
+  if (sec < 5400) return t('eta.min', { n: Math.round(sec / 60) });
+  return t('eta.h', { n: (sec / 3600).toFixed(1) });
 }
 async function api(path, opts = {}) {
   const r = await fetch(path, opts);
@@ -51,7 +52,6 @@ const canLink = () => (mode === 'server' && hasServer) || (mode === 'local' && !
 function applyMode() {
   $('local-hint').style.display = mode === 'local' ? '' : 'none';
   $('speed-wrap').style.display = mode === 'local' ? '' : 'none';
-  $('link-form').style.display = $('or-label').style.display = canLink() || (hasServer && mode === 'local') ? '' : 'none';
 }
 (async () => {
   try {
@@ -94,12 +94,16 @@ window.addEventListener('hashchange', route);
 const drop = $('drop'), input = $('file');
 let chosen = null;
 
+function renderDrop() {
+  if (!chosen) return;
+  const mb = chosen.size / 1048576;
+  $('drop-title').textContent = chosen.name;
+  $('drop-text').textContent = t('drop.ready', { size: mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB' });
+}
 function pick(f) {
   if (!f) return;
   chosen = f;
-  $('drop-title').textContent = f.name;
-  const mb = f.size / 1048576;
-  $('drop-text').textContent = (mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB') + ' · ready to clean';
+  renderDrop();
   drop.classList.add('has-file');
   $('start-row').classList.add('show');
   $('home-error').textContent = '';
@@ -121,7 +125,7 @@ $('link-form').addEventListener('submit', async (ev) => {
   $('home-error').textContent = '';
   const link = $('link').value.trim();
   if (mode === 'local') {
-    if (!PROXY_URL) { $('home-error').textContent = 'Links are not set up on this site. Upload the file instead, or switch to Server.'; return; }
+    if (!PROXY_URL) { $('home-error').textContent = t('err.noLink'); return; }
     startLocal({ url: `${PROXY_URL}?url=${encodeURIComponent(link)}` }, link.split('?')[0].split('/').pop() || 'video');
     return;
   }
@@ -140,16 +144,16 @@ function uploadToServer(file) {
   xhr.open('POST', '/api/jobs');
   const btn = $('start-file');
   btn.disabled = true;
-  xhr.upload.onprogress = (e) => { if (e.lengthComputable) btn.textContent = `Uploading ${Math.round((e.loaded / e.total) * 100)}%`; };
-  const done = () => { btn.disabled = false; btn.textContent = 'Start Cleaning'; };
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) btn.textContent = t('upload.progress', { pct: Math.round((e.loaded / e.total) * 100) }); };
+  const done = () => { btn.disabled = false; btn.textContent = t('drop.start'); };
   xhr.onload = () => {
     done();
     let body = {};
     try { body = JSON.parse(xhr.responseText); } catch { /* not json */ }
-    if (xhr.status >= 300) { $('home-error').textContent = body.detail || 'Upload failed.'; return; }
+    if (xhr.status >= 300) { $('home-error').textContent = body.detail || t('err.upload'); return; }
     location.hash = `#/job/${body.id}`;
   };
-  xhr.onerror = () => { done(); $('home-error').textContent = 'Upload failed. Check your connection.'; };
+  xhr.onerror = () => { done(); $('home-error').textContent = t('err.uploadNet'); };
   $('home-error').textContent = '';
   xhr.send(fd);
 }
@@ -159,7 +163,7 @@ let localRun = null;   // { abort: AbortController, objectUrl }
 
 function unsupported() {
   if (!('requestVideoFrameCallback' in HTMLVideoElement.prototype) || !window.AudioWorklet || !window.AudioContext) {
-    return 'This browser is too old for on-device analysis. Use a recent Chrome or Edge on a computer.';
+    return t('err.unsupported');
   }
   return '';
 }
@@ -186,11 +190,11 @@ async function startLocal(source, name) {
 
   show('job');
   $('job-name').textContent = name;
-  $('job-sub').textContent = 'Your video is analysed on this device. Nothing is uploaded. Keep this tab open and visible.';
+  $('job-sub').textContent = t('job.sub.local');
   $('job-bar').style.width = '0%';
   $('job-error').textContent = '';
-  $('job-stage').textContent = 'Opening the file…';
-  $('job-back').textContent = 'Cancel';
+  $('job-stage').textContent = t('job.opening');
+  $('job-back').textContent = t('job.cancel');
 
   const run = { abort: new AbortController(), objectUrl: null };
   localRun = run;
@@ -202,9 +206,7 @@ async function startLocal(source, name) {
     player.preload = 'auto';
     await new Promise((res, rej) => {
       player.onloadedmetadata = res;
-      player.onerror = () => rej(new Error(source.url
-        ? 'Could not open that link. It must be a direct link to a video file.'
-        : 'This browser cannot open that file. MKV or MP4 with H.264 video and AAC audio works best in Chrome or Edge.'));
+      player.onerror = () => rej(new Error(source.url ? t('err.openLink') : t('err.openFile')));
     });
     player.onerror = null;
 
@@ -214,7 +216,7 @@ async function startLocal(source, name) {
       onStatus: (t) => { $('job-stage').textContent = t; },
       onProgress: (f, info) => {
         $('job-bar').style.width = (f * 100).toFixed(1) + '%';
-        $('job-stage').textContent = `Scanning… ${Math.round(f * 100)}% ${eta(info.eta)}`.trim();
+        $('job-stage').textContent = t('status.progress', { pct: Math.round(f * 100), eta: eta(info.eta) }).trim();
       },
     });
     if (localRun !== run) return;           // cancelled meanwhile
@@ -226,9 +228,9 @@ async function startLocal(source, name) {
   } catch (e) {
     if (e?.name === 'AbortError' || localRun !== run) { if (run.objectUrl) URL.revokeObjectURL(run.objectUrl); return; }
     localRun = null;
-    $('job-stage').textContent = 'Stopped.';
-    $('job-error').textContent = e.message || 'Something went wrong.';
-    $('job-back').textContent = 'Back';
+    $('job-stage').textContent = t('job.stopped');
+    $('job-error').textContent = e.message || t('job.error');
+    $('job-back').textContent = t('job.back');
     if (run.objectUrl) URL.revokeObjectURL(run.objectUrl);
   }
 }
@@ -236,32 +238,25 @@ async function startLocal(source, name) {
 $('job-back').addEventListener('click', () => { cancelLocal(); releasePlayer(); location.hash = '#/'; show('home'); });
 
 // ---------- server job (processing) ----------
-const STAGE_TEXT = {
-  queued: 'Waiting in line…',
-  downloading: 'Downloading the video…',
-  converting: 'Preparing a copy every browser can play…',
-  frames: 'Sampling frames…',
-  scanning: 'Scanning frames for explicit scenes…',
-  music: 'Listening for music…',
-};
+const stageText = (stage) => t('stage.' + (['queued', 'downloading', 'converting', 'frames', 'scanning', 'music'].includes(stage) ? stage : 'working'));
 
 async function openServerJob(id) {
   try { job = await api(`/api/jobs/${id}`); }
-  catch (e) { show('job'); $('job-name').textContent = 'Not found'; $('job-error').textContent = e.message; return; }
+  catch (e) { show('job'); $('job-name').textContent = t('job.notfound'); $('job-error').textContent = e.message; return; }
 
   if (job.status === 'ready') { openReview(); return; }
   show('job');
-  $('job-sub').textContent = 'Your video is being analysed on the server. You can keep this page open; it updates by itself.';
-  $('job-back').textContent = 'Back';
-  $('job-name').textContent = job.name || 'Processing…';
+  $('job-sub').textContent = t('job.sub.server');
+  $('job-back').textContent = t('job.back');
+  $('job-name').textContent = job.name || t('job.processing');
   $('job-bar').style.width = job.progress + '%';
   $('job-error').textContent = '';
   if (job.status === 'error') {
-    $('job-stage').textContent = 'Stopped.';
+    $('job-stage').textContent = t('job.stopped');
     $('job-error').textContent = job.error;
     return;
   }
-  $('job-stage').textContent = `${STAGE_TEXT[job.stage] || 'Working…'} ${Math.round(job.progress)}%`;
+  $('job-stage').textContent = `${stageText(job.stage)} ${Math.round(job.progress)}%`;
   pollTimer = setTimeout(() => openServerJob(id), 1500);
 }
 
@@ -276,17 +271,19 @@ function openReview() {
   const wrap = document.querySelector('.player-wrap');
   if (player.parentElement !== wrap) wrap.insertBefore(player, wrap.firstChild);
 
-  $('rev-name').textContent = job.name || 'Review';
+  $('rev-name').textContent = job.name || t('rev.title');
   segs = { cuts: job.cuts.slice(), mutes: job.mutes.slice() };
   if (!job.local) {
     const src = `/api/jobs/${job.id}/video`;
     if (!player.src.endsWith(src)) player.src = src;
   }
-  $('rev-warn').textContent = job.local && job.audioOk === false
-    ? 'This browser could not read the audio of this file, so music could not be detected or muted. Scenes were still checked.'
-    : '';
+  renderWarn();
   renderSegs();
   renderExport();
+}
+
+function renderWarn() {
+  $('rev-warn').textContent = job?.local && job.audioOk === false ? t('rev.audioWarn') : '';
 }
 
 function thumbFor(s) {
@@ -307,7 +304,7 @@ function renderSegs() {
   if (!all.length) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = 'Nothing was flagged. Watch it through or add sections by hand.';
+    p.textContent = t('rev.nothing');
     list.appendChild(p);
   }
 
@@ -317,10 +314,10 @@ function renderSegs() {
     const isCut = s.kind === 'cuts';
     const thumb = isCut ? thumbFor(s) : '';
     row.innerHTML = `${thumb ? `<img loading="lazy" alt="" src="${thumb}">` : ''}
-      <div class="info"><b class="${isCut ? 'kind-cut' : 'kind-mute'}">${isCut ? 'Cut' : 'Muted'}</b>
-        ${fmt(s.start)} – ${fmt(s.end)} · ${Math.round(s.end - s.start)}s</div>
-      <button title="Jump just before" data-act="go">▶</button>
-      <button title="Remove" data-act="rm">✕</button>`;
+      <div class="info"><b class="${isCut ? 'kind-cut' : 'kind-mute'}">${isCut ? t('rev.cut') : t('rev.muted')}</b>
+        <bdi dir="ltr">${fmt(s.start)} – ${fmt(s.end)}</bdi> · ${t('rev.sec', { n: Math.round(s.end - s.start) })}</div>
+      <button title="${t('rev.jump')}" data-act="go">▶</button>
+      <button title="${t('rev.remove')}" data-act="rm">✕</button>`;
     const im = row.querySelector('img');
     if (im) im.addEventListener('click', () => im.classList.toggle('reveal'));
     row.querySelector('[data-act=go]').addEventListener('click', () => { player.currentTime = Math.max(0, s.start - 3); player.play(); });
@@ -367,7 +364,7 @@ async function save() {
 
 $('add-btn').addEventListener('click', () => {
   const a = parseTime($('add-start').value), b = parseTime($('add-end').value);
-  if (Number.isNaN(a) || Number.isNaN(b) || b <= a) { $('rev-error').textContent = 'Enter a start and end like 1:02:30.'; return; }
+  if (Number.isNaN(a) || Number.isNaN(b) || b <= a) { $('rev-error').textContent = t('err.timeFormat'); return; }
   segs[$('add-kind').value].push({ start: a, end: b });
   $('add-start').value = $('add-end').value = '';
   save();
@@ -390,7 +387,7 @@ function enforce() {
     if (player.muted !== want) { forcingMute = true; player.muted = want; }
     const badge = $('badge');
     badge.classList.toggle('show', mute);
-    badge.textContent = mute ? '🔇 Music muted' : '';
+    badge.textContent = mute ? t('rev.badge') : '';
   }
   requestAnimationFrame(enforce);
 }
@@ -420,8 +417,8 @@ function renderExport() {
   dl.style.display = ex.status === 'ready' ? '' : 'none';
   dl.href = `/api/jobs/${job.id}/download`;
   st.textContent = {
-    none: '', queued: 'Waiting in line…', ready: 'Clean copy ready.',
-    working: `Saving clean copy… ${Math.round(ex.progress || 0)}%`, error: '',
+    none: '', queued: t('export.queued'), ready: t('export.ready'),
+    working: t('export.working', { pct: Math.round(ex.progress || 0) }), error: '',
   }[ex.status] || '';
   if (ex.status === 'error') $('rev-error').textContent = ex.error;
   if (btn.disabled) exportTimer = setTimeout(refreshExport, 1500);
@@ -435,12 +432,22 @@ $('export-btn').addEventListener('click', async () => {
   catch (e) { $('rev-error').textContent = e.message; }
 });
 $('delete-btn').addEventListener('click', async () => {
-  const msg = job.local ? 'Close this video and discard its schedule?' : 'Delete this video and its schedule from the server?';
+  const msg = job.local ? t('rev.confirmLocal') : t('rev.confirmServer');
   if (!confirm(msg)) return;
   if (!job.local) await api(`/api/jobs/${job.id}`, { method: 'DELETE' }).catch(() => {});
   releasePlayer();
   job = null;
   location.hash = '#/';
 });
+
+// ---------- language ----------
+function applyLanguage(lang) {
+  setLang(lang);
+  renderDrop();
+  if (job && $('view-review').classList.contains('show')) { renderSegs(); renderExport(); renderWarn(); }
+  if (!drop.classList.contains('has-file')) { $('drop-title').textContent = t('drop.title'); $('drop-text').textContent = t('drop.text'); }
+}
+$('lang').addEventListener('click', () => applyLanguage(getLang() === 'ar' ? 'en' : 'ar'));
+applyLanguage(detectLang());
 
 route();

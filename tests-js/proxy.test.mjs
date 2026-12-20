@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, checkTarget } from '../worker/proxy.js';
+import relay from '../worker/proxy.js';
+const { handle, checkTarget } = relay;
 
 const req = (target, init = {}) => new Request('https://relay.test/?url=' + encodeURIComponent(target), init);
 const video = (extra = {}) => new Response('x'.repeat(10), { status: 200, headers: { 'Content-Type': 'video/x-matroska', 'Content-Length': '10', ...extra } });

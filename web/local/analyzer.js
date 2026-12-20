@@ -4,6 +4,7 @@ import { grabFrame, loadNsfw, flaggedScore, toTensor } from './nsfw.js';
 import { loadMusic, musicScore, WINDOW, SAMPLE_RATE } from './music.js';
 import { buildCuts, buildMutes } from './schedule.js';
 import * as C from './config.js';
+import { t } from '../i18n.js';
 
 const MAX_QUEUE = 8;   // pause the video when this many items wait for the models
 const RESUME_AT = 2;
@@ -90,10 +91,10 @@ export async function analyze(video, o = {}) {
   const musicThreshold = o.musicThreshold ?? C.MUSIC_THRESHOLD;
 
   const duration = video.duration;
-  if (!Number.isFinite(duration) || duration <= 0) throw new Error('Could not read the length of this video.');
-  if (!video.videoWidth) throw new Error('This browser cannot decode the video track of this file (try Chrome or Edge).');
+  if (!Number.isFinite(duration) || duration <= 0) throw new Error(t('err.length'));
+  if (!video.videoWidth) throw new Error(t('err.codec'));
 
-  onStatus('Loading models…');
+  onStatus(t('status.loading'));
   await Promise.all([loadNsfw(), loadMusic()]);
 
   // ---- audio tap ----
@@ -157,8 +158,8 @@ export async function analyze(video, o = {}) {
   const abort = () => { aborted = true; poke(); };
   o.signal?.addEventListener('abort', abort);
   video.addEventListener('ended', () => { ended = true; poke(); });
-  video.addEventListener('error', () => { failure = new Error('The browser could not play this file (unsupported codec?).'); poke(); });
-  const onVisibility = () => { if (document.hidden) onStatus('Keep this tab visible, analysis slows down in the background.'); };
+  video.addEventListener('error', () => { failure = new Error(t('err.play')); poke(); });
+  const onVisibility = () => { if (document.hidden) onStatus(t('status.hidden')); };
   document.addEventListener('visibilitychange', onVisibility);
   let wakeLock = null;
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* not available */ }
@@ -168,7 +169,7 @@ export async function analyze(video, o = {}) {
   video.currentTime = 0;
   video.playbackRate = rate;
   video.preservesPitch = true;
-  onStatus('Scanning…');
+  onStatus(t('status.scanning'));
   video.requestVideoFrameCallback(onFrame);
   await video.play();
 
@@ -184,7 +185,7 @@ export async function analyze(video, o = {}) {
         if (ended) break;
         // stall watchdog: playing but the clock does not move
         if (video.currentTime !== lastTime) { lastTime = video.currentTime; stuckSince = performance.now(); }
-        else if (!video.paused && performance.now() - stuckSince > 30000) throw new Error('Playback stalled. The link may be slow or the file unsupported.');
+        else if (!video.paused && performance.now() - stuckSince > 30000) throw new Error(t('err.stalled'));
         await Promise.race([new Promise((r) => { wake = r; }), sleep(250)]);
         continue;
       }

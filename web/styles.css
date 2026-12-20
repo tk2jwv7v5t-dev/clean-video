@@ -317,3 +317,23 @@ h1 span { color: var(--green); }
 .warn { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(255, 190, 60, .12); border: 1px solid rgba(255, 190, 60, .45); color: #ffd27a; font-size: 14px; }
 [data-theme="light"] .warn { color: #8a5a00; }
 .warn:empty { display: none; }
+
+/* ---------- language toggle + Arabic / RTL ---------- */
+.lang-btn { height: 40px; padding: 0 14px; border: 1.5px solid var(--card-border); background: transparent; color: var(--text); border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.lang-btn:hover { background: rgba(255,255,255,.06); }
+
+html[lang="ar"] body, html[lang="ar"] button, html[lang="ar"] input, html[lang="ar"] select { font-family: Tajawal, Inter, system-ui, sans-serif; }
+html[lang="ar"] .brand, html[lang="ar"] h1 { font-family: Outfit, Inter, sans-serif; }
+html[lang="ar"] .panel h2 { font-family: Tajawal, Outfit, sans-serif; }
+html[lang="ar"] h1 { letter-spacing: -1px; }
+
+/* things that must keep their left-to-right geometry */
+[dir="rtl"] .progress, [dir="rtl"] .timeline, [dir="rtl"] .foot { direction: ltr; }
+[dir="rtl"] .brand { direction: ltr; }
+[dir="rtl"] #link, [dir="rtl"] #drop-title.has-name { direction: ltr; }
+[dir="rtl"] .seg .info bdi { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] .badge { left: auto; right: 12px; }
+[dir="rtl"] .link-row input::placeholder { text-align: right; }
+[dir="rtl"] video { direction: ltr; }
+[dir="rtl"] .opt select { padding-inline: 10px; }
+[dir="rtl"] .feat { text-align: right; }

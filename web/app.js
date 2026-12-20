@@ -5,6 +5,7 @@
 import { analyze } from './local/analyzer.js';
 import { normalize } from './local/schedule.js';
 import { PROXY_URL } from './local/config.js';
+import { probeLink, classifyFailure, looksLikeMkv, isIOS } from './local/probe.js';
 import { t, setLang, getLang, detectLang } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -201,12 +202,22 @@ async function startLocal(source, name) {
   $('stage').appendChild(player);          // rendered but invisible while it plays fast
 
   try {
+    const mkv = looksLikeMkv(source.file ? source.file.name : name, source.file?.type);
+    const ios = isIOS();
+    const fail = (c) => new Error(t(c.key, c.vars));
+    if (mkv && player.canPlayType('video/x-matroska') === '' && ios) throw fail(classifyFailure({ ios, mkv }));
+    if (source.url) {
+      const probe = await probeLink(source.url);
+      if (!probe.ok) throw fail(classifyFailure({ probe, ios, mkv }));
+    }
     if (source.file) { run.objectUrl = URL.createObjectURL(source.file); player.src = run.objectUrl; }
     else { player.crossOrigin = 'anonymous'; player.src = source.url; }
     player.preload = 'auto';
     await new Promise((res, rej) => {
       player.onloadedmetadata = res;
-      player.onerror = () => rej(new Error(source.url ? t('err.openLink') : t('err.openFile')));
+      player.onerror = () => rej(source.url
+        ? fail(classifyFailure({ probe: { ok: true }, mediaErrorCode: player.error?.code, ios, mkv }))
+        : new Error(mkv && ios ? t('err.iosMkv') : t('err.openFile')));
     });
     player.onerror = null;
 

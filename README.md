@@ -66,7 +66,7 @@ docker run -p 8000:8000 -v clean-video-data:/data clean-video
 ## التطوير
 
 ```bash
-node --test tests-js/schedule.test.mjs tests-js/proxy.test.mjs tests-js/i18n.test.mjs   # اختبارات المتصفح والممر
+node --test tests-js/schedule.test.mjs tests-js/proxy.test.mjs tests-js/i18n.test.mjs tests-js/classify.test.mjs   # اختبارات المتصفح والممر
 tools/vendor.sh                                                  # يحدّث مكتبات وموديلات المتصفح في web/
 ```
 

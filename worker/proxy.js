@@ -84,7 +84,7 @@ async function handle(request, env = {}, fetchImpl = fetch) {
     const allowPrivate = env.ALLOW_PRIVATE === '1';   // local testing only, never set in production
     let url = checkTarget(target, allowPrivate);
 
-    const upstreamHeaders = { 'User-Agent': 'CleanVideo-Relay/1.0', 'Accept': '*/*' };
+    const upstreamHeaders = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept': '*/*' };
     const range = request.headers.get('Range');
     if (range && /^bytes=\d*-\d*$/.test(range)) upstreamHeaders.Range = range;   // nothing else is forwarded
 
@@ -99,7 +99,11 @@ async function handle(request, env = {}, fetchImpl = fetch) {
       break;
     }
 
-    if (![200, 206, 416].includes(res.status)) throw new RelayError(502, `The link returned HTTP ${res.status}.`);
+    if (![200, 206, 416].includes(res.status)) {
+      let hint = '';
+      try { hint = (await res.text()).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120); } catch { /* ignore */ }
+      throw new RelayError(502, `The link returned HTTP ${res.status}.${hint ? ' ' + hint : ''}`);
+    }
 
     let type = (res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     if (res.status !== 416 && !OK_TYPES.some((re) => re.test(type))) {

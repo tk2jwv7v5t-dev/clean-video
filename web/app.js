@@ -66,7 +66,26 @@ function applyMode() {
     $('mode').value = mode;
   }
   applyMode();
+  warmUp();
 })();
+
+// Start downloading the heavy files as soon as the page opens (while the person picks a file),
+// and let the service worker keep them for next time.
+async function warmUp() {
+  if (mode !== 'local' || navigator.connection?.saveData) return;
+  if ('serviceWorker' in navigator) {
+    try {
+      await navigator.serviceWorker.register('./sw.js');
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {   // first visit: wait until the worker controls this page, so the downloads get cached
+        await new Promise((res) => { navigator.serviceWorker.addEventListener('controllerchange', res, { once: true }); setTimeout(res, 2000); });
+      }
+    } catch { /* no service worker: still warm the HTTP cache */ }
+  }
+  for (const f of ['models/nudenet-320n.onnx', 'models/yamnet.tflite', 'vendor/ort-wasm-simd-threaded.wasm']) {
+    fetch(new URL(f, document.baseURI)).then((r) => r.arrayBuffer()).catch(() => {});
+  }
+}
 $('mode').addEventListener('change', () => { mode = $('mode').value; localStorage.setItem('cv-mode', mode); applyMode(); });
 applyMode();
 

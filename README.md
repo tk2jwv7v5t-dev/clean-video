@@ -76,3 +76,7 @@ mkdir -p models && curl -fsSL -o models/yamnet.tflite <رابط YAMNet في Dock
 cd server && ../.venv/bin/python -m pytest -q
 ../.venv/bin/uvicorn app.main:app --reload
 ```
+
+## ملفات MKV على الآيفون
+متصفحات الآيفون لا تشغّل MKV، لذلك عند رفع ملف MKV من الجوال يحوّله الموقع تلقائيًا إلى MP4 على الجهاز نفسه (بدون رفع، بأداة mediabunny بنسخ المسارات دون إعادة ترميز).
+يعمل مع فيديو H.264/HEVC وصوت AAC/MP3، والحد حوالي 1.5 جيجا. الروابط لملفات MKV من الجوال غير مدعومة (ارفع الملف).

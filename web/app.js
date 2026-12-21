@@ -5,6 +5,7 @@
 import { analyze } from './local/analyzer.js';
 import { normalize } from './local/schedule.js';
 import { PROXY_URL } from './local/config.js';
+import { remuxToMp4, RemuxError } from './local/remux.js';
 import { probeLink, classifyFailure, looksLikeMkv, isIOS } from './local/probe.js';
 import { t, setLang, getLang, detectLang } from './i18n.js';
 
@@ -205,7 +206,17 @@ async function startLocal(source, name) {
     const mkv = looksLikeMkv(source.file ? source.file.name : name, source.file?.type);
     const ios = isIOS();
     const fail = (c) => new Error(t(c.key, c.vars));
-    if (mkv && player.canPlayType('video/x-matroska') === '' && ios) throw fail(classifyFailure({ ios, mkv }));
+    if (mkv && player.canPlayType('video/x-matroska') === '') {
+      if (!source.file) throw fail(classifyFailure({ ios, mkv }));   // a link would have to be downloaded whole first
+      $('job-stage').textContent = t('job.converting');
+      try {
+        source = { file: await remuxToMp4(source.file, {
+          signal: run.abort.signal,
+          onProgress: (p) => { $('job-bar').style.width = (p * 100).toFixed(1) + '%'; },
+        }) };
+        $('job-bar').style.width = '0%';
+      } catch (e) { throw e instanceof RemuxError ? new Error(t(e.key)) : e; }
+    }
     if (source.url) {
       const probe = await probeLink(source.url);
       if (!probe.ok) throw fail(classifyFailure({ probe, ios, mkv }));

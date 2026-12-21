@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-( cd "$TMP" && npm init -y >/dev/null && npm install --silent onnxruntime-web @litertjs/core esbuild )
+( cd "$TMP" && npm init -y >/dev/null && npm install --silent onnxruntime-web @litertjs/core esbuild mediabunny )
 
 mkdir -p web/vendor web/models
 ORT="$TMP/node_modules/onnxruntime-web/dist"
@@ -15,6 +15,10 @@ cp "$ORT/ort.wasm.min.mjs" "$ORT/ort-wasm-simd-threaded.mjs" "$ORT/ort-wasm-simd
 LRT="$TMP/node_modules/@litertjs/core"
 "$TMP/node_modules/.bin/esbuild" "$LRT/dist/index.js" --bundle --format=esm --minify --outfile=web/vendor/litert.js --log-level=warning
 cp "$LRT/wasm/litert_wasm_internal."{js,wasm} "$LRT/wasm/litert_wasm_compat_internal."{js,wasm} web/vendor/
+
+# MKV -> MP4 remuxer for iPhones (MPL-2.0, license kept next to it).
+cp "$TMP/node_modules/mediabunny/dist/bundles/mediabunny.min.mjs" web/vendor/
+cp "$TMP/node_modules/mediabunny/LICENSE" web/vendor/mediabunny.LICENSE
 
 # Models: NudeNet 320n ships inside its pip package; YAMNet is Apache-2.0 from TensorFlow.
 PY="${PYTHON:-python3}"

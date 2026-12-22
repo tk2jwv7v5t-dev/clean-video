@@ -7,6 +7,7 @@ import { normalize } from './local/schedule.js';
 import { PROXY_URL } from './local/config.js';
 import { remuxToMp4, RemuxError } from './local/remux.js';
 import { probeLink, classifyFailure, looksLikeMkv, isIOS } from './local/probe.js';
+import { buildStory } from './story.js';
 import { t, setLang, getLang, detectLang } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -477,6 +478,7 @@ $('delete-btn').addEventListener('click', async () => {
 // ---------- language ----------
 function applyLanguage(lang) {
   setLang(lang);
+  buildStory();
   renderDrop();
   if (job && $('view-review').classList.contains('show')) { renderSegs(); renderExport(); renderWarn(); }
   if (!drop.classList.contains('has-file')) { $('drop-title').textContent = t('drop.title'); $('drop-text').textContent = t('drop.text'); }

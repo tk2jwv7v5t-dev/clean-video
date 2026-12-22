@@ -56,6 +56,38 @@
 
   <main>
     <div class="view show" id="view-home">
+    <section class="story" id="story">
+      <div class="story-bg" aria-hidden="true">
+        <div class="scene" style="background-image:url(scenes/s1.svg)"></div>
+        <div class="scene" style="background-image:url(scenes/s2.svg)"></div>
+        <div class="scene" style="background-image:url(scenes/s3.svg)"></div>
+        <div class="scene" style="background-image:url(scenes/s4.svg)"></div>
+        <div class="stars"></div>
+        <div class="fog fog-a"></div><div class="fog fog-b"></div>
+        <div class="shade"></div><div class="grain"></div>
+      </div>
+      <div class="chapter">
+        <div class="story-tag" data-i18n="story.1.tag"></div>
+        <div class="story-text" data-i18n="story.1.text"></div>
+        <a class="story-hint" href="#start" data-goto="start"><span data-i18n="story.scroll">Scroll down</span> ↓</a>
+      </div>
+      <div class="chapter">
+        <div class="story-tag" data-i18n="story.2.tag"></div>
+        <div class="story-text" data-i18n="story.2.text"></div>
+        
+      </div>
+      <div class="chapter">
+        <div class="story-tag" data-i18n="story.3.tag"></div>
+        <div class="story-text" data-i18n="story.3.text"></div>
+        
+      </div>
+      <div class="chapter">
+        <div class="story-tag" data-i18n="story.4.tag"></div>
+        <div class="story-text" data-i18n="story.4.text"></div>
+        <a class="btn story-cta" href="#start" data-goto="start" data-i18n="story.cta">Choose a video and start</a>
+      </div>
+    </section>
+    <div id="start"></div>
     <section class="hero">
       <svg class="hero-mark" viewBox="0 0 120 120" aria-hidden="true">
         <defs>

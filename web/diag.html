@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clean Video diagnostics</title>
+<style>body{font:15px/1.5 -apple-system,system-ui,sans-serif;background:#0a1226;color:#e8f0ff;padding:16px;margin:0}
+h1{font-size:18px;margin:0 0 10px}button{font:inherit;padding:12px 18px;border-radius:12px;border:0;background:#3b9cff;color:#fff;margin:6px 0}
+pre{white-space:pre-wrap;word-break:break-all;background:#04091a;border-radius:12px;padding:12px;min-height:120px}</style></head>
+<body><h1>Clean Video diagnostics</h1>
+<p>Tap the button, wait until it says DONE (or stops for a minute), then send a screenshot.</p>
+<button id="go">Run test</button><pre id="log">ready</pre>
+<script type="module">
+const log = document.getElementById('log'); const t0 = performance.now();
+const say = (m) => { log.textContent += `\n${((performance.now() - t0) / 1000).toFixed(1)}s  ${m}`; };
+async function step(name, fn) {
+  say(`${name} …`); const s = performance.now();
+  const tick = setInterval(() => say(`   still on: ${name} (${((performance.now() - s) / 1000).toFixed(0)}s)`), 8000);
+  try { const r = await fn(); say(`${name}: OK in ${((performance.now() - s) / 1000).toFixed(1)}s${r ? ' — ' + r : ''}`); return true; }
+  catch (e) { say(`${name}: FAILED — ${e && e.message || e}`); return false; }
+  finally { clearInterval(tick); }
+}
+async function fetchSize(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); const b = await r.arrayBuffer(); return b.byteLength; }
+document.getElementById('go').onclick = async () => {
+  log.textContent = ''; 
+  say(navigator.userAgent);
+  say(`memory(GB)=${navigator.deviceMemory ?? 'n/a'} cores=${navigator.hardwareConcurrency} isolated=${self.crossOriginIsolated} SAB=${typeof SharedArrayBuffer}`);
+  say(`webgpu=${!!navigator.gpu} AudioContext=${typeof (window.AudioContext||window.webkitAudioContext)}`);
+  await step('download ort wasm (15 MB)', async () => (await fetchSize('vendor/ort-wasm-simd-threaded.wasm') / 1e6).toFixed(1) + ' MB');
+  await step('download image model', async () => (await fetchSize('models/nudenet-320n.onnx') / 1e6).toFixed(1) + ' MB');
+  await step('download music model', async () => (await fetchSize('models/yamnet.tflite') / 1e6).toFixed(1) + ' MB');
+  const ok = await step('compile ort wasm only (WebAssembly.compile)', async () => { const b = await (await fetch('vendor/ort-wasm-simd-threaded.wasm')).arrayBuffer(); await WebAssembly.compile(b); });
+  const nsfw = await step('load image model (ort)', async () => { const m = await import('./local/nsfw.js'); await m.loadNsfw(); });
+  if (nsfw) await step('run image model once', async () => { const m = await import('./local/nsfw.js'); const c = document.createElement('canvas'); c.width = c.height = 320; const d = c.getContext('2d').getImageData(0, 0, 320, 320); return 'score ' + (await m.scoreImage(d)).score.toFixed(3); });
+  await step('load music model (litert)', async () => { const m = await import('./local/music.js'); await m.loadMusic(); });
+  say('DONE');
+};
+</script></body></html>

@@ -83,6 +83,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * @param {HTMLVideoElement} video  already has its src and metadata loaded
  * @param {object} o  { rate, onProgress(fraction, info), onStatus(text), signal, nsfwThreshold, musicThreshold }
  */
+const LOAD_TIMEOUT_MS = 60000;
+
 export async function analyze(video, o = {}) {
   const rate = o.rate ?? 4;
   const onProgress = o.onProgress ?? (() => {});
@@ -94,8 +96,15 @@ export async function analyze(video, o = {}) {
   if (!Number.isFinite(duration) || duration <= 0) throw new Error(t('err.length'));
   if (!video.videoWidth) throw new Error(t('err.codec'));
 
-  onStatus(t('status.loading'));
-  await Promise.all([loadNsfw(), loadMusic()]);
+  // One model at a time (lower peak memory on phones), each with a time limit and its own status text.
+  const withTimeout = (p, key) => Promise.race([p, new Promise((_, rej) =>
+    setTimeout(() => rej(new Error(t('err.loadTimeout', { what: t(key) }))), LOAD_TIMEOUT_MS))]);
+  onStatus(t('status.loadingImage'));
+  try { await withTimeout(loadNsfw(), 'what.image'); }
+  catch (e) { throw new Error(e.message.includes(t('what.image')) ? e.message : t('err.loadFailed', { what: t('what.image'), why: e.message })); }
+  onStatus(t('status.loadingMusic'));
+  let musicOn = true;
+  try { await withTimeout(loadMusic(), 'what.music'); } catch { musicOn = false; }   // scenes can still be checked without it
 
   // ---- audio tap ----
   const ac = video.__cvAudio?.ac ?? new AudioContext();
@@ -146,7 +155,7 @@ export async function analyze(video, o = {}) {
 
   // collect audio windows on a timer (cheap) so they queue next to frames
   const audioTimer = setInterval(() => {
-    while (audio.length >= nextWin + WINDOW) {
+    while (musicOn && audio.length >= nextWin + WINDOW) {
       const center = audio.mediaAt(nextWin + WINDOW / 2, video.playbackRate || rate);
       tasks.push({ kind: 'audio', t: center, samples: audio.slice(nextWin, WINDOW) });
       nextWin += hop;
@@ -220,7 +229,7 @@ export async function analyze(video, o = {}) {
     video.currentTime = 0;
   }
 
-  const audioOk = windowScores.length >= duration * 0.5;   // ~one window per second of video
+  const audioOk = musicOn && windowScores.length >= duration * 0.5;   // ~one window per second of video
   onProgress(1, { elapsed: (performance.now() - started) / 1000, eta: 0 });
 
   const cuts = buildCuts(frameScores, { step: C.FRAME_STEP, duration, threshold: nsfwThreshold, pad: C.CUT_PAD, gap: C.CUT_GAP });

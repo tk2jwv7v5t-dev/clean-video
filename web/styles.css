@@ -434,3 +434,48 @@ html[lang="ar"] .story-text { font-family: Tajawal, Outfit, sans-serif; }
   .chip.c1, .chip.c2, .chip.c3 { transform: none; }
 }
 @media (max-width: 480px) { .chip { display: none; } .drop { min-height: 260px; } }
+
+/* ---------- globe upload ---------- */
+.upload-card { overflow: visible; }
+.globe-stage { --D: clamp(236px, calc(100vw - 112px), 330px); position: relative; width: 100%; height: calc(var(--D) * 1.18); perspective: 1200px; display: grid; place-items: center; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.globe-stage.grab { cursor: grabbing; }
+.globe-body { position: absolute; width: var(--D); height: var(--D); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(110, 190, 255, .30), rgba(30, 80, 190, .14) 55%, rgba(10, 20, 60, .05) 72%); border: 1px solid rgba(110, 190, 255, .35); box-shadow: 0 0 80px rgba(59, 156, 255, .35), inset 0 0 60px rgba(59, 156, 255, .15); }
+.globe { position: relative; width: var(--D); height: var(--D); transform-style: preserve-3d; }
+.wires { position: absolute; inset: 0; transform-style: preserve-3d; animation: wspin 36s linear infinite; }
+.wires i { border: 1px solid rgba(120, 195, 255, .38); }
+@keyframes wspin { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+.sat-tilt { position: absolute; inset: -14%; transform: rotateX(72deg) rotateZ(14deg); transform-style: preserve-3d; pointer-events: none; }
+.sat-ring { width: 100%; height: 100%; border-radius: 50%; border: 1px dashed rgba(140, 205, 255, .4); animation: satspin 16s linear infinite; position: relative; }
+.sat-ring::after { content: ""; position: absolute; top: -6px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: #8ccaff; box-shadow: 0 0 18px 4px rgba(110, 190, 255, .8); }
+@keyframes satspin { to { transform: rotate(360deg); } }
+.face {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--D) * .9); margin-left: calc(var(--D) * -.45);
+  transform: translateY(-50%) rotateY(var(--a, 0deg)) translateZ(calc(var(--D) / 2 + 12px));
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: rgba(8, 20, 52, .86); border: 1.5px solid rgba(110, 190, 255, .55); border-radius: 22px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 40px rgba(59, 156, 255, .25);
+  padding: 14px; text-align: center; opacity: .55; transition: opacity .25s;
+}
+.face.front { opacity: 1; }
+.face-link { --a: 180deg; display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 20px 16px; }
+.face-link h2 { margin: 0; font-size: 22px; }
+.face-link .or { display: none; }
+.face-link .link-row { flex-direction: column; margin-top: 4px; }
+.face-link .link-row input { width: 100%; text-align: start; }
+.face-link .link-row .btn { width: 100%; justify-content: center; padding: 12px 18px; }
+.face .drop { min-height: 0; padding: 6px 4px 8px; border: 0; background: transparent; gap: 2px; }
+.face .drop:hover, .face .drop.over { background: transparent; }
+.face .drop .cloud { width: 54px; height: 42px; color: #8ccaff; }
+.face .drop h2 { font-size: 20px; margin-top: 6px; }
+.face .drop p { font-size: 14px; margin-top: 4px; }
+.face .drop .btn { margin-top: 12px; padding: 10px 24px; }
+.face .start-row { margin-top: 8px; }
+.drop.over { outline: 2px dashed #8ccaff; outline-offset: -4px; }
+.face-tabs { display: flex; gap: 6px; justify-content: center; margin: 10px auto 0; padding: 4px; width: fit-content; border-radius: 999px; background: rgba(8, 20, 52, .7); border: 1px solid rgba(110, 190, 255, .3); }
+.ft { border: 0; background: transparent; color: var(--muted); min-height: 44px; padding: 0 26px; border-radius: 999px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s; }
+.ft.on { background: linear-gradient(135deg, #58b2ff, #2f6df0); color: #fff; box-shadow: 0 6px 20px rgba(47, 125, 255, .45); }
+.globe-hint { text-align: center; margin: 8px 0 0; font-size: 13px; color: var(--dim); }
+@media (prefers-reduced-motion: reduce) { .wires, .sat-ring { animation: none; } .face { transition: none; } }
+
+.upload-card { overflow-x: clip; }
+.hero { overflow-x: clip; }

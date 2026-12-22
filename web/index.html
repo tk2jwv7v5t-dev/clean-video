@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261222c">
 </head>
 <body>
   <!-- background glass panels -->
@@ -116,53 +116,44 @@
       <p class="sub" data-i18n="hero.sub">Remove unwanted parts. Keep what matters.</p>
       <p class="tags"><span data-i18n="tag.fast">Fast</span> <i></i> <span data-i18n="tag.easy">Easy</span> <i></i> <span data-i18n="tag.quality">High Quality</span></p>
 
-      <div class="upload-card">
-        <div class="globe-stage" id="stage3d">
-          <div class="globe-body" aria-hidden="true"></div>
-          <div class="globe" id="globe">
-            <div class="wires" id="wires" aria-hidden="true"></div>
-            <div class="sat-tilt" aria-hidden="true"><div class="sat-ring"></div></div>
-            <div class="face face-file" id="face-file">
-              <label class="drop" id="drop">
-                <input type="file" id="file" accept="video/*,.mkv" hidden>
-                <svg class="cloud" viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 40h-5.5C8.6 40 4 35.4 4 29.6c0-5.3 3.9-9.7 9-10.4C14.8 10.5 22.6 4 32 4c9.1 0 16.7 6.1 18.8 14.4 5.8.6 10.2 5.4 10.2 11.3C61 35.4 56.4 40 50.7 40H44"/>
-                  <path d="M32 46V24M24 31.5l8-8 8 8"/>
-                </svg>
-                <h2 id="drop-title" data-i18n="drop.title">Upload Your Video</h2>
-                <p id="drop-text" data-i18n="drop.text">Drag and drop your file here, or click to browse</p>
-                <span class="btn" id="choose">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5Z"/></svg>
-                  <span data-i18n="drop.choose">Choose File</span>
-                </span>
-                <div class="start-row" id="start-row"><button class="btn" id="start-file" type="button" data-i18n="drop.start">Start Cleaning</button></div>
-              </label>
-            </div>
-            <div class="face face-link" id="face-link" inert>
-              <h2 data-i18n="face.linkTitle">Paste a video link</h2>
-              <div class="or" id="or-label" data-i18n="link.or">or paste a video link (MKV, MP4…)</div>
-              <form class="link-row" id="link-form">
-                <input type="url" id="link" placeholder="https://example.com/movie.mkv" required>
-                <button class="btn" type="submit" data-i18n="link.btn">Clean Link</button>
-              </form>
-            </div>
+      <div class="earth" id="earth">
+        <div class="earth-stage" id="earth-stage" tabindex="0" role="group" aria-label="Earth">
+          <canvas id="earth-canvas" aria-hidden="true"></canvas>
+          <div class="earth-atmo" aria-hidden="true"></div>
+          <div class="pop pop-file" id="pop-file" inert>
+            <label class="drop" id="drop">
+              <input type="file" id="file" accept="video/*,.mkv" hidden>
+              <svg class="cloud" viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 40h-5.5C8.6 40 4 35.4 4 29.6c0-5.3 3.9-9.7 9-10.4C14.8 10.5 22.6 4 32 4c9.1 0 16.7 6.1 18.8 14.4 5.8.6 10.2 5.4 10.2 11.3C61 35.4 56.4 40 50.7 40H44"/>
+                <path d="M32 46V24M24 31.5l8-8 8 8"/>
+              </svg>
+              <h2 id="drop-title" data-i18n="drop.title">Upload Your Video</h2>
+              <p id="drop-text" data-i18n="drop.text">Drag and drop your file here, or click to browse</p>
+              <span class="btn" id="choose">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5Z"/></svg>
+                <span data-i18n="drop.choose">Choose File</span>
+              </span>
+              <div class="start-row" id="start-row"><button class="btn" id="start-file" type="button" data-i18n="drop.start">Start Cleaning</button></div>
+            </label>
+          </div>
+          <div class="pop pop-link" id="pop-link" inert>
+            <form class="link-row" id="link-form">
+              <input type="url" id="link" placeholder="https://example.com/movie.mkv" required>
+              <button class="btn" type="submit" data-i18n="link.btn">Clean Link</button>
+            </form>
           </div>
         </div>
-        <div class="face-tabs" role="group" data-i18n-aria="face.tabs" aria-label="Choose how to add the video">
-          <button type="button" class="ft on" data-face="0" aria-pressed="true" data-i18n="face.file">File</button>
-          <button type="button" class="ft" data-face="1" aria-pressed="false" data-i18n="face.link">Link</button>
-        </div>
-        <p class="globe-hint" data-i18n="face.hint">Drag the globe to turn it</p>
-        <div class="opts">
-          <label class="opt" id="mode-wrap" hidden><span data-i18n="mode.label">Process on</span>
-            <select id="mode"><option value="local" data-i18n="mode.local">This device (private, free)</option><option value="server" data-i18n="mode.server">Server</option></select>
-          </label>
+        <div class="error" id="home-error"></div>
+        <label class="opt" id="mode-wrap" hidden><span data-i18n="mode.label">Process on</span>
+          <select id="mode"><option value="local" data-i18n="mode.local">This device (private, free)</option><option value="server" data-i18n="mode.server">Server</option></select>
+        </label>
+        <div hidden>
+          <div class="or" id="or-label" data-i18n="link.or">or paste a video link (MKV, MP4…)</div>
           <label class="opt" id="speed-wrap"><span data-i18n="speed.label">Speed</span>
             <select id="speed"><option value="4" data-i18n="speed.fast">Fast</option><option value="2" data-i18n="speed.careful">Careful (slower, more precise)</option></select>
           </label>
+          <p class="hint" id="local-hint" data-i18n="hint.local">Your video is analysed on your own device and never uploaded.</p>
         </div>
-        <p class="hint" id="local-hint" data-i18n="hint.local">Your video is analysed on your own device and never uploaded. Keep this tab open and visible while it runs. Works best on a computer with Chrome or Edge.</p>
-        <div class="error" id="home-error"></div>
       </div>
     </section>
     </div>
@@ -248,6 +239,6 @@
     <span class="line"></span>
   </footer>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=20261222c"></script>
 </body>
 </html>

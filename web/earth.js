@@ -1,5 +1,5 @@
 // A big spinning Earth (NASA Blue Marble, public domain) drawn on a 2D canvas, no WebGL needed.
-// Spin it with a finger or the mouse: first the file upload pops up, spin further and the link upload pops up.
+// Spin it with a finger or the mouse: the file upload pops up, spin further and the link upload pops up. Nothing opens by itself.
 const stage = document.getElementById('earth-stage');
 const canvas = document.getElementById('earth-canvas');
 const ctx = canvas.getContext('2d');
@@ -10,7 +10,7 @@ const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 const TW = 2048, TH = 1024;            // texture size (TW must be a power of two)
 let tex = null;                        // Uint32Array of RGBA texels
 let N = 0, mask, rowOff, u0, light, rimB, S = 0, img;
-let spin = 0, vel = 0, dragging = false, lastX = 0, lastT = 0;
+let spin = 0, drift = 0, vel = 0, dragging = false, lastX = 0, lastT = 0;
 let zone = 0, running = false, visible = true, auto = true;
 
 // zones of the spin angle (degrees, wrapped to 0..360): 0 nothing, 1 file, 2 link
@@ -22,7 +22,6 @@ function setZone(z) {
   popFile.classList.toggle('on', z === 1); popFile.inert = z !== 1;
   popLink.classList.toggle('on', z === 2); popLink.inert = z !== 2;
   stage.classList.toggle('has-pop', z !== 0);
-  if (z !== 0) auto = false;           // stop drifting once something is on screen to use
 }
 
 // ---- per-pixel tables, built once per size ----
@@ -60,7 +59,7 @@ function build() {
 function draw() {
   if (!tex || !img) return;
   const out = new Uint32Array(img.data.buffer);
-  const shift = Math.round(-(spin / 360) * TW);
+  const shift = Math.round(-((spin + drift) / 360) * TW);   // drift is only for looks; the panels follow the user's own spin
   for (let i = 0; i < N; i++) {
     const m = mask[i];
     if (!m) continue;
@@ -78,11 +77,11 @@ function frame() {
   if (!visible) { running = false; return; }
   if (!dragging) {
     if (Math.abs(vel) > 0.02) { spin += vel; vel *= 0.95; }
-    else if (auto && !still.matches) spin += 0.5;
+    else if (auto && zone === 0 && !still.matches) drift += 0.18;   // slow idle turn, never opens anything by itself
   }
   setZone(zoneOf(spin));
   draw();
-  if (dragging || Math.abs(vel) > 0.02 || (auto && !still.matches)) requestAnimationFrame(frame);
+  if (dragging || Math.abs(vel) > 0.02 || (auto && zone === 0 && !still.matches)) requestAnimationFrame(frame);
   else running = false;
 }
 function kick() { if (!running) { running = true; requestAnimationFrame(frame); } }
@@ -90,7 +89,7 @@ function kick() { if (!running) { running = true; requestAnimationFrame(frame); 
 // ---- input ----
 stage.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.pop')) return;
-  dragging = true; auto = false; vel = 0; lastX = e.clientX; lastT = performance.now();
+  dragging = true; vel = 0; lastX = e.clientX; lastT = performance.now();
   stage.setPointerCapture(e.pointerId); stage.classList.add('grab'); kick();
 });
 stage.addEventListener('pointermove', (e) => {
@@ -105,10 +104,10 @@ stage.addEventListener('pointerup', release);
 stage.addEventListener('pointercancel', release);
 stage.addEventListener('keydown', (e) => {
   if (e.target !== stage) return;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { auto = false; vel += (e.key === 'ArrowRight' ? 1 : -1) * 3; kick(); e.preventDefault(); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { vel += (e.key === 'ArrowRight' ? 1 : -1) * 3; kick(); e.preventDefault(); }
 });
 // a file dragged onto the page: turn to the file upload
-window.addEventListener('dragenter', (e) => { if (e.dataTransfer?.types?.includes('Files') && zone !== 1) { auto = false; spin = 165; kick(); } });
+window.addEventListener('dragenter', (e) => { if (e.dataTransfer?.types?.includes('Files') && zone !== 1) { spin = 165; kick(); } });
 window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
 
 // ---- start ----

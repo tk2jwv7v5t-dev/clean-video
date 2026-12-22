@@ -119,10 +119,13 @@
       <div class="upload-card">
         <label class="drop" id="drop">
           <input type="file" id="file" accept="video/*,.mkv" hidden>
-          <svg class="cloud" viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+          <span class="chip c1" aria-hidden="true">MKV</span><span class="chip c2" aria-hidden="true">MP4</span><span class="chip c3" aria-hidden="true">✓</span>
+          <span class="orb"><i class="ring"></i><i class="ring r2"></i>
+            <svg class="cloud" viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 40h-5.5C8.6 40 4 35.4 4 29.6c0-5.3 3.9-9.7 9-10.4C14.8 10.5 22.6 4 32 4c9.1 0 16.7 6.1 18.8 14.4 5.8.6 10.2 5.4 10.2 11.3C61 35.4 56.4 40 50.7 40H44"/>
             <path d="M32 46V24M24 31.5l8-8 8 8"/>
           </svg>
+          </span>
           <h2 id="drop-title" data-i18n="drop.title">Upload Your Video</h2>
           <p id="drop-text" data-i18n="drop.text">Drag and drop your file here, or click to browse</p>
           <span class="btn" id="choose">

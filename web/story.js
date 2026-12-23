@@ -32,9 +32,8 @@ function update() {
   const pos = -story.getBoundingClientRect().top / vh;   // chapter i is centred at pos = i
   scenes.forEach((sc, i) => {
     const w = Math.max(0, 1 - Math.abs(pos - i));
-    const blur = (1 - w) * 6 + (1 - clamp(pos / 0.6)) * 1.5;
     sc.style.opacity = w.toFixed(2);
-    sc.style.filter = `blur(${blur.toFixed(1)}px)`;
+    sc.style.visibility = w > 0.01 ? 'visible' : 'hidden';   // scenes that are not showing cost nothing
     sc.style.transform = `scale(${(1.06 - w * 0.04).toFixed(3)}) translateY(${((pos - i) * -14).toFixed(0)}px)`;
   });
   if (stars) stars.style.opacity = (Math.max(0, 1 - Math.abs(pos - 1)) + Math.max(0, 1 - Math.abs(pos - 2))).toFixed(2);

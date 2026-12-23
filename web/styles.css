@@ -341,14 +341,14 @@ html[lang="ar"] h1 { letter-spacing: -1px; }
 /* ---------- landing scroll story ---------- */
 .story { position: relative; width: 100%; }
 .story-bg { position: sticky; top: 0; height: 100vh; height: 100svh; margin-bottom: -100vh; margin-bottom: -100svh; overflow: hidden; z-index: 0; background: #0b1026; }
-.scene { position: absolute; inset: -16px; background-size: cover; background-position: center; opacity: 0; will-change: opacity, transform, filter; }
+.scene { position: absolute; inset: -16px; background-size: cover; background-position: center; opacity: 0; will-change: opacity, transform; }
 .stars { position: absolute; inset: 0; opacity: 0; }
 .stars::before { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 2px; border-radius: 50%; background: #fff; box-shadow: 81vw 18vh 1px #fff,90vw 35vh 0 #fff,61vw 17vh 0 #fff,22vw 9vh 1px #fff,62vw 17vh 1px #fff,71vw 8vh 0 #fff,3vw 15vh 1px #fff,37vw 13vh 1px #fff,22vw 6vh 0 #fff,81vw 30vh 0 #fff,18vw 2vh 0 #fff,28vw 15vh 0 #fff,23vw 20vh 1px #fff,27vw 36vh 0 #fff,25vw 14vh 1px #fff,40vw 3vh 1px #fff,55vw 12vh 0 #fff,35vw 6vh 1px #fff,40vw 40vh 0 #fff,78vw 23vh 0 #fff,41vw 24vh 1px #fff,63vw 22vh 0 #fff,63vw 32vh 0 #fff,9vw 18vh 0 #fff,97vw 24vh 1px #fff,4vw 37vh 1px #fff,48vw 26vh 0 #fff,59vw 4vh 0 #fff,81vw 14vh 0 #fff,98vw 17vh 1px #fff,46vw 34vh 1px #fff,69vw 18vh 1px #fff,15vw 39vh 1px #fff,39vw 4vh 1px #fff,13vw 15vh 1px #fff,67vw 25vh 0 #fff,45vw 19vh 0 #fff,41vw 22vh 1px #fff; animation: twk 3.2s ease-in-out infinite; }
 .fog { position: absolute; left: -30%; width: 160%; background: url(scenes/fog.svg) repeat-x center / 1600px 100%; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent); }
 .fog-a { top: 38%; height: 40%; animation: fdA 40s ease-in-out infinite alternate; }
 .fog-b { top: 62%; height: 32%; opacity: .7; animation: fdB 55s ease-in-out infinite alternate; }
 .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,9,18,.93) 0%, rgba(5,9,18,.65) 40%, rgba(5,9,18,.2) 70%, rgba(5,9,18,.35) 100%), radial-gradient(ellipse at 50% 38%, transparent 45%, rgba(2,5,12,.7) 100%); }
-.grain { position: absolute; inset: 0; background: url(scenes/grain.svg); mix-blend-mode: overlay; opacity: .28; }
+.grain { position: absolute; inset: 0; background: url(scenes/grain.svg); opacity: .07; }
 @keyframes fdA { from { transform: translateX(0); } to { transform: translateX(14%); } }
 @keyframes fdB { from { transform: translateX(10%); } to { transform: translateX(-8%); } }
 @keyframes twk { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }

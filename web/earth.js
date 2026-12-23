@@ -11,7 +11,8 @@ const TW = 2048, TH = 1024;            // texture size (TW must be a power of tw
 let tex = null;                        // Uint32Array of RGBA texels
 let N = 0, mask, rowOff, u0, light, rimB, S = 0, img;
 let spin = 0, drift = 0, vel = 0, dragging = false, lastX = 0, lastT = 0;
-let zone = 0, running = false, visible = true, auto = true;
+let zone = 0, running = false, visible = true, auto = true, lastDraw = 0, idleSince = performance.now();
+const IDLE_MS = 20000;   // the slow idle turn stops after this long without touching it
 
 // zones of the spin angle (degrees, wrapped to 0..360): 0 nothing, 1 file, 2 link
 const zoneOf = (deg) => { const d = ((deg % 360) + 360) % 360; return d < 100 ? 0 : d < 230 ? 1 : 2; };
@@ -27,7 +28,7 @@ function setZone(z) {
 // ---- per-pixel tables, built once per size ----
 function build() {
   const css = canvas.clientWidth || 300;
-  const size = Math.max(200, Math.min(Math.round(css * Math.min(window.devicePixelRatio || 1, 2)), 560));
+  const size = Math.max(200, Math.min(Math.round(css * Math.min(window.devicePixelRatio || 1, 2)), 440));   // plenty for a ball; bigger only costs CPU
   if (size === S) return;
   S = size; canvas.width = canvas.height = S;
   img = ctx.createImageData(S, S);
@@ -73,18 +74,23 @@ function draw() {
   ctx.putImageData(img, 0, 0);
 }
 
-function frame() {
-  if (!visible) { running = false; return; }
+function frame(now = performance.now()) {
+  if (!visible || document.hidden) { running = false; return; }
+  const idling = !dragging && Math.abs(vel) <= 0.02;
+  const drifting = idling && auto && zone === 0 && !still.matches && now - idleSince < IDLE_MS;
+  if (drifting && now - lastDraw < 33) { requestAnimationFrame(frame); return; }   // idle turn at ~30 fps
+  lastDraw = now;
   if (!dragging) {
-    if (Math.abs(vel) > 0.02) { spin += vel; vel *= 0.95; }
-    else if (auto && zone === 0 && !still.matches) drift += 0.18;   // slow idle turn, never opens anything by itself
+    if (!idling) { spin += vel; vel *= 0.95; }
+    else if (drifting) drift += 0.36;   // slow idle turn, never opens anything by itself
   }
   setZone(zoneOf(spin));
   draw();
-  if (dragging || Math.abs(vel) > 0.02 || (auto && zone === 0 && !still.matches)) requestAnimationFrame(frame);
+  if (dragging || !idling || drifting) requestAnimationFrame(frame);
   else running = false;
 }
-function kick() { if (!running) { running = true; requestAnimationFrame(frame); } }
+function kick() { idleSince = performance.now(); if (!running) { running = true; requestAnimationFrame(frame); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
 
 // ---- input ----
 stage.addEventListener('pointerdown', (e) => {

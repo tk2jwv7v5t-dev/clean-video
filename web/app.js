@@ -3,6 +3,7 @@
 //   "local"  – everything runs in this browser (free, private, no server needed)
 //   "server" – the Python server analyses it (needed for pasted links without a relay, and for saving a clean copy)
 import { analyze, unlockAudio } from './local/analyzer.js';
+import { exportClean, ExportError } from './local/export.js';
 import { normalize } from './local/schedule.js';
 import { PROXY_URL } from './local/config.js';
 import { remuxToMp4, RemuxError } from './local/remux.js';
@@ -136,10 +137,21 @@ $('start-file').addEventListener('click', (ev) => {
   uploadToServer(chosen);
 });
 
+// Accepts http:// and https:// links, and adds https:// when it is left out.
+function normalizeLink(raw) {
+  let v = raw.trim();
+  if (!v) return '';
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+  try {
+    const u = new URL(v);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.') ? u.href : '';
+  } catch { return ''; }
+}
 $('link-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   $('home-error').textContent = '';
-  const link = $('link').value.trim();
+  const link = normalizeLink($('link').value);
+  if (!link) { $('home-error').textContent = t('err.badLink'); return; }
   if (mode === 'local') {
     if (!PROXY_URL) { $('home-error').textContent = t('err.noLink'); return; }
     startLocal({ url: `${PROXY_URL}?url=${encodeURIComponent(link)}` }, link.split('?')[0].split('/').pop() || 'video');
@@ -259,7 +271,8 @@ async function startLocal(source, name) {
     if (localRun !== run) return;           // cancelled meanwhile
     localRun = null;
     job = { local: true, id: 'local', name, objectUrl: run.objectUrl, duration: result.duration,
-      cuts: result.cuts, mutes: result.mutes, thumbs: result.thumbs, audioOk: result.audioOk };
+      cuts: result.cuts, mutes: result.mutes, thumbs: result.thumbs, audioOk: result.audioOk,
+      file: source.file || null, url: source.url || null };
     $('stage').removeChild(player);
     location.hash === '#/local' ? route() : (location.hash = '#/local');
   } catch (e) {
@@ -444,9 +457,14 @@ requestAnimationFrame(enforce);
 function renderExport() {
   clearTimeout(exportTimer);
   const local = !!job.local;
-  $('export-btn').style.display = $('download-btn').style.display = local ? 'none' : '';
+  $('export-btn').style.display = '';
+  $('download-btn').style.display = local && localExport?.job === job ? '' : 'none';
   $('export-note').style.display = local ? '' : 'none';
-  if (local) { $('export-stage').textContent = ''; return; }
+  if (local) {
+    if (localExport?.job === job) { $('download-btn').href = localExport.href; $('download-btn').download = localExport.name; }
+    else { $('export-btn').disabled = false; $('export-stage').textContent = ''; }
+    return;
+  }
 
   const ex = job.export || { status: 'none' };
   const btn = $('export-btn'), dl = $('download-btn'), st = $('export-stage');
@@ -463,7 +481,45 @@ function renderExport() {
 async function refreshExport() {
   try { job = await api(`/api/jobs/${job.id}`); renderExport(); } catch { /* retry on next poll */ }
 }
+let localExport = null;
+async function saveLocalCopy() {
+  const btn = $('export-btn'), st = $('export-stage');
+  const mine = job;
+  btn.disabled = true; $('rev-error').textContent = '';
+  const ctl = new AbortController();
+  try {
+    let file = mine.file;
+    if (!file) {                                   // a link: fetch the whole video once
+      const r = await fetch(mine.url);
+      if (!r.ok) throw new ExportError('err.exportFailed');
+      const total = Number(r.headers.get('content-length')) || 0;
+      const chunks = []; let got = 0; const reader = r.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); got += value.length;
+        st.textContent = t('export.fetching', { pct: total ? Math.round((got / total) * 100) : Math.round(got / 1048576) + ' MB' });
+      }
+      file = new Blob(chunks, { type: r.headers.get('content-type') || 'video/mp4' });
+      mine.file = file;
+    }
+    const out = await exportClean(file, {
+      cuts: mine.cuts, mutes: mine.mutes, duration: mine.duration, signal: ctl.signal,
+      onProgress: (p) => { st.textContent = t('export.working', { pct: Math.round(p * 100) }); },
+    });
+    if (localExport?.href) URL.revokeObjectURL(localExport.href);
+    const base = mine.name.replace(/\.[^.]+$/, '') || 'video';
+    localExport = { job: mine, href: URL.createObjectURL(out.blob), name: `${base}-clean.${out.ext}` };
+    st.textContent = t('export.ready');
+    renderExport();
+    $('download-btn').click();
+  } catch (e) {
+    st.textContent = '';
+    $('rev-error').textContent = e instanceof ExportError ? t(e.key) : t('err.exportFailed');
+  } finally { btn.disabled = false; }
+}
 $('export-btn').addEventListener('click', async () => {
+  if (job.local) { saveLocalCopy(); return; }
   $('rev-error').textContent = '';
   try { await api(`/api/jobs/${job.id}/export`, { method: 'POST' }); await refreshExport(); }
   catch (e) { $('rev-error').textContent = e.message; }

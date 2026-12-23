@@ -10,6 +10,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 mkdir -p web/vendor web/models
 ORT="$TMP/node_modules/onnxruntime-web/dist"
+# older onnxruntime-web build without SIMD, for browsers that lack it (web/vendor/legacy: ort.wasm.min.js + ort-wasm.wasm from onnxruntime-web@1.16.3)
 cp "$ORT/ort.wasm.min.mjs" "$ORT/ort-wasm-simd-threaded.mjs" "$ORT/ort-wasm-simd-threaded.wasm" web/vendor/
 
 LRT="$TMP/node_modules/@litertjs/core"

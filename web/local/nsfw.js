@@ -1,8 +1,26 @@
 // NudeNet (320n) in the browser via onnxruntime-web. Same model and preprocessing as the server.
-import * as ort from '../vendor/ort.wasm.min.mjs';
-
-ort.env.wasm.wasmPaths = new URL('../vendor/', import.meta.url).href;
-ort.env.wasm.numThreads = 1;   // threads need cross-origin isolation, which static hosts don't give
+// onnxruntime-web: the current build needs WebAssembly SIMD; browsers without it get an older build that does not.
+const SIMD_PROBE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+let ort = null;
+async function loadOrt() {
+  if (ort) return ort;
+  const vendor = new URL('../vendor/', import.meta.url).href;
+  if (WebAssembly.validate(SIMD_PROBE)) {
+    ort = await import('../vendor/ort.wasm.min.mjs');
+    ort.env.wasm.wasmPaths = vendor;
+  } else {
+    await new Promise((res, rej) => {
+      const el = document.createElement('script');
+      el.src = vendor + 'legacy/ort.wasm.min.js';
+      el.onload = res; el.onerror = () => rej(new Error('could not load the fallback engine'));
+      document.head.appendChild(el);
+    });
+    ort = globalThis.ort;
+    ort.env.wasm.wasmPaths = vendor + 'legacy/';
+  }
+  ort.env.wasm.numThreads = 1;   // threads need cross-origin isolation, which static hosts don't give
+  return ort;
+}
 
 const SIZE = 320;
 // Class indices: 0 FEMALE_GENITALIA_COVERED, 2 BUTTOCKS_EXPOSED, 3 FEMALE_BREAST_EXPOSED,
@@ -13,10 +31,10 @@ export const NUM_CLASSES = 18;
 
 let sessionPromise = null;
 export function loadNsfw() {
-  sessionPromise ??= ort.InferenceSession.create(
+  sessionPromise ??= loadOrt().then((o) => o.InferenceSession.create(
     new URL('../models/nudenet-320n.onnx', import.meta.url).href,
     { executionProviders: ['wasm'], graphOptimizationLevel: 'all' },
-  );
+  ));
   return sessionPromise;
 }
 

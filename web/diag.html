@@ -23,6 +23,8 @@ document.getElementById('go').onclick = async () => {
   say(navigator.userAgent);
   say(`memory(GB)=${navigator.deviceMemory ?? 'n/a'} cores=${navigator.hardwareConcurrency} isolated=${self.crossOriginIsolated} SAB=${typeof SharedArrayBuffer}`);
   say(`webgpu=${!!navigator.gpu} AudioContext=${typeof (window.AudioContext||window.webkitAudioContext)}`);
+  const simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+  say(`wasm SIMD supported = ${simd}  JIT-wasm = ${typeof WebAssembly}`);
   await step('download ort wasm (15 MB)', async () => (await fetchSize('vendor/ort-wasm-simd-threaded.wasm') / 1e6).toFixed(1) + ' MB');
   await step('download image model', async () => (await fetchSize('models/nudenet-320n.onnx') / 1e6).toFixed(1) + ' MB');
   await step('download music model', async () => (await fetchSize('models/yamnet.tflite') / 1e6).toFixed(1) + ' MB');

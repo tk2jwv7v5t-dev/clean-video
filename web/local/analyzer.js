@@ -114,7 +114,8 @@ export async function analyze(video, o = {}) {
     setTimeout(() => rej(new Error(t('err.loadTimeout', { what: t(key) }))), LOAD_TIMEOUT_MS))]);
   onStatus(t('status.loadingImage'));
   try { await withTimeout(loadNsfw(), 'what.image'); }
-  catch (e) { throw new Error(e.message.includes(t('what.image')) ? e.message : t('err.loadFailed', { what: t('what.image'), why: e.message })); }
+  catch (e) {
+    if (/SIMD|WebAssembly/i.test(e.message)) throw new Error(t('err.noSimd')); throw new Error(e.message.includes(t('what.image')) ? e.message : t('err.loadFailed', { what: t('what.image'), why: e.message })); }
   onStatus(t('status.loadingMusic'));
   let musicOn = true;
   try { await withTimeout(loadMusic(), 'what.music'); } catch { musicOn = false; }   // scenes can still be checked without it

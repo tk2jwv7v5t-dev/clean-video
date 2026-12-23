@@ -2,7 +2,7 @@
 // Two ways to process a video:
 //   "local"  – everything runs in this browser (free, private, no server needed)
 //   "server" – the Python server analyses it (needed for pasted links without a relay, and for saving a clean copy)
-import { analyze } from './local/analyzer.js';
+import { analyze, unlockAudio } from './local/analyzer.js';
 import { normalize } from './local/schedule.js';
 import { PROXY_URL } from './local/config.js';
 import { remuxToMp4, RemuxError } from './local/remux.js';
@@ -203,6 +203,7 @@ async function startLocal(source, name) {
   cancelLocal();
   releasePlayer();
   job = null;
+  unlockAudio(player);                      // must happen inside the tap, before any await
 
   show('job');
   $('job-name').textContent = name;

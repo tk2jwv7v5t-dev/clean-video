@@ -85,6 +85,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 const LOAD_TIMEOUT_MS = 60000;
 
+/** Call this straight from the tap/click handler: iPhones only let audio start inside a user gesture. */
+export function unlockAudio(video) {
+  try {
+    if (!video.__cvAudio) {
+      const ac = new AudioContext();
+      video.__cvAudio = { ac, src: ac.createMediaElementSource(video) };
+    }
+    video.__cvAudio.ac.resume().catch(() => {});
+  } catch { /* no Web Audio: analyze() reports it */ }
+}
+
+const within = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
+
 export async function analyze(video, o = {}) {
   const rate = o.rate ?? 4;
   const onProgress = o.onProgress ?? (() => {});
@@ -107,21 +120,28 @@ export async function analyze(video, o = {}) {
   try { await withTimeout(loadMusic(), 'what.music'); } catch { musicOn = false; }   // scenes can still be checked without it
 
   // ---- audio tap ----
+  onStatus(t('status.preparing'));
   const ac = video.__cvAudio?.ac ?? new AudioContext();
   let src = video.__cvAudio?.src;
   if (!src) { src = ac.createMediaElementSource(video); video.__cvAudio = { ac, src }; }
   src.disconnect();
-  const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-  await ac.audioWorklet.addModule(url);
-  URL.revokeObjectURL(url);
-  const tap = new AudioWorkletNode(ac, 'capture', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2 });
-  const silent = ac.createGain();
-  silent.gain.value = 0;                       // analysis must not make noise
-  src.connect(tap); tap.connect(silent); silent.connect(ac.destination);
-  await ac.resume();
+  let tap = null, silent = null;
+  try {
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+    try { await within(ac.audioWorklet.addModule(url), 8000, 'audio worklet'); } finally { URL.revokeObjectURL(url); }
+    tap = new AudioWorkletNode(ac, 'capture', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2 });
+    silent = ac.createGain();
+    silent.gain.value = 0;                       // analysis must not make noise
+    src.connect(tap); tap.connect(silent); silent.connect(ac.destination);
+  } catch {                                      // no audio tap: scenes only, and the audio warning shows
+    musicOn = false;
+    silent ??= ac.createGain(); silent.gain.value = 0;
+    src.disconnect(); src.connect(silent); silent.connect(ac.destination);   // keep the clock moving, silently
+  }
+  within(ac.resume(), 8000, 'audio').catch(() => {});          // never wait on it: a phone may only allow it after a tap
 
   const audio = new AudioBuffer16k();
-  tap.port.onmessage = (e) => {
+  if (tap) tap.port.onmessage = (e) => {
     const data = e.data;
     const end = video.currentTime;
     audio.push(data, end - (data.length / SAMPLE_RATE) * video.playbackRate);
@@ -178,9 +198,21 @@ export async function analyze(video, o = {}) {
   video.currentTime = 0;
   video.playbackRate = rate;
   video.preservesPitch = true;
-  onStatus(t('status.scanning'));
   video.requestVideoFrameCallback(onFrame);
-  await video.play();
+  try { await within(video.play(), 6000, 'play'); }
+  catch {
+    // iPhones refuse to start a video that was not started by a tap: ask for one.
+    onStatus(t('status.tapToStart'));
+    await new Promise((res) => {
+      const go = () => { document.removeEventListener('pointerup', go, true); res(); };
+      document.addEventListener('pointerup', go, true);
+      o.signal?.addEventListener('abort', go);
+    });
+    if (aborted) throw new DOMException('Cancelled', 'AbortError');
+    video.__cvAudio?.ac.resume().catch(() => {});
+    await video.play();
+  }
+  onStatus(t('status.scanning'));
 
   const session = await loadNsfw();
   const started = performance.now();
@@ -222,8 +254,8 @@ export async function analyze(video, o = {}) {
     document.removeEventListener('visibilitychange', onVisibility);
     wakeLock?.release?.().catch(() => {});
     video.pause();
-    tap.port.onmessage = null;
-    src.disconnect(); tap.disconnect(); silent.disconnect();
+    if (tap) tap.port.onmessage = null;
+    src.disconnect(); tap?.disconnect(); silent?.disconnect();
     src.connect(ac.destination);               // normal listening from here on
     video.playbackRate = 1;
     video.currentTime = 0;

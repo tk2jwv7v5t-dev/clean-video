@@ -9,7 +9,7 @@ import { PROXY_URL } from './local/config.js';
 import { remuxToMp4, RemuxError } from './local/remux.js';
 import { probeLink, classifyFailure, looksLikeMkv, isIOS } from './local/probe.js';
 import { buildStory } from './story.js';
-import './earth.js';
+import './earth.js?v=20261226a';
 import { t, setLang, getLang, detectLang } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);

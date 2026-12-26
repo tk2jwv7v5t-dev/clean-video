@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-( cd "$TMP" && npm init -y >/dev/null && npm install --silent onnxruntime-web @litertjs/core esbuild mediabunny )
+( cd "$TMP" && npm init -y >/dev/null && npm install --silent onnxruntime-web @litertjs/core esbuild mediabunny three@0.170.0 )
 
 mkdir -p web/vendor web/models
 ORT="$TMP/node_modules/onnxruntime-web/dist"
@@ -20,6 +20,10 @@ cp "$LRT/wasm/litert_wasm_internal."{js,wasm} "$LRT/wasm/litert_wasm_compat_inte
 # MKV -> MP4 remuxer for iPhones (MPL-2.0, license kept next to it).
 cp "$TMP/node_modules/mediabunny/dist/bundles/mediabunny.min.mjs" web/vendor/
 cp "$TMP/node_modules/mediabunny/LICENSE" web/vendor/mediabunny.LICENSE
+
+# three.js (MIT) for the 3D globe on the home page (web/earth3d.js)
+cp "$TMP/node_modules/three/build/three.module.min.js" web/vendor/
+cp "$TMP/node_modules/three/LICENSE" web/vendor/three.LICENSE
 
 # Models: NudeNet 320n ships inside its pip package; YAMNet is Apache-2.0 from TensorFlow.
 PY="${PYTHON:-python3}"

@@ -1,8 +1,11 @@
-// A big spinning Earth (NASA Blue Marble, public domain) drawn on a 2D canvas, no WebGL needed.
+// A big spinning Earth (NASA Blue Marble, public domain). Real 3D with WebGL (earth3d.js) when the device has a proper GPU,
+// otherwise the same Earth drawn on a plain 2D canvas, no WebGL needed.
 // Spin it with a finger or the mouse: the file upload pops up, spin further and the link upload pops up. Nothing opens by itself.
 const stage = document.getElementById('earth-stage');
 const canvas = document.getElementById('earth-canvas');
 const ctx = canvas.getContext('2d');
+const glCanvas = document.getElementById('earth-gl');
+let globe = null;                      // the WebGL globe, when it started
 const popFile = document.getElementById('pop-file');
 const popLink = document.getElementById('pop-link');
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -58,6 +61,7 @@ function build() {
 }
 
 function draw() {
+  if (globe) { globe.render(spin + drift); return; }
   if (!tex || !img) return;
   const out = new Uint32Array(img.data.buffer);
   const shift = Math.round(-((spin + drift) / 360) * TW);   // drift is only for looks; the panels follow the user's own spin
@@ -86,7 +90,7 @@ function frame(now = performance.now()) {
   }
   setZone(zoneOf(spin));
   draw();
-  if (dragging || !idling || drifting) requestAnimationFrame(frame);
+  if (dragging || !idling || drifting || globe?.animating()) requestAnimationFrame(frame);
   else running = false;
 }
 function kick() { idleSince = performance.now(); if (!running) { running = true; requestAnimationFrame(frame); } }
@@ -94,12 +98,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) kick
 
 // ---- input ----
 stage.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('.pop')) return;
+  if (e.target.closest('.pop, .earth-zoom')) return;
   dragging = true; vel = 0; lastX = e.clientX; lastT = performance.now();
   stage.setPointerCapture(e.pointerId); stage.classList.add('grab'); kick();
 });
 stage.addEventListener('pointermove', (e) => {
   if (!dragging) return;
+  if (globe?.pinching()) { lastX = e.clientX; return; }   // two fingers zoom, they do not spin
   const now = performance.now(), dx = e.clientX - lastX;
   spin += dx * 0.5;
   vel = dx * 0.5 / Math.max(1, now - lastT) * 16;
@@ -119,14 +124,35 @@ window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes
 // ---- start ----
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) kick(); }).observe(stage);
 let resizeTimer = 0;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { build(); kick(); }, 150); });
-build();
-const image = new Image();
-image.onload = () => {
-  const c = document.createElement('canvas'); c.width = TW; c.height = TH;
-  const cx = c.getContext('2d', { willReadFrequently: true });
-  cx.drawImage(image, 0, 0, TW, TH);
-  tex = new Uint32Array(cx.getImageData(0, 0, TW, TH).data.buffer);
-  draw(); kick();
-};
-image.src = new URL('scenes/earth.jpg', document.baseURI).href;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (globe) globe.resize(); else build(); kick(); }, 150); });
+
+const earthUrl = new URL('scenes/earth.jpg', document.baseURI).href;
+function start2D() {
+  canvas.hidden = false; stage.classList.remove('loading'); stage.removeAttribute('aria-busy');
+  build();
+  const image = new Image();
+  image.onload = () => {
+    const c = document.createElement('canvas'); c.width = TW; c.height = TH;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(image, 0, 0, TW, TH);
+    tex = new Uint32Array(cx.getImageData(0, 0, TW, TH).data.buffer);
+    draw(); kick();
+  };
+  image.src = earthUrl;
+}
+// 3D first (with a loading ring while it is prepared); anything goes wrong, or no proper GPU: the 2D Earth takes over
+async function startGlobe() {
+  stage.classList.add('loading'); stage.setAttribute('aria-busy', 'true');
+  try {
+    const { createGlobe } = await import('./earth3d.js');
+    globe = await createGlobe({ canvas: glCanvas, stage, textureUrl: earthUrl, onWake: kick, force: /[?&]globe=force\b/.test(location.search) });
+    glCanvas.hidden = false; stage.classList.remove('loading'); stage.removeAttribute('aria-busy');
+    stage.classList.add('is3d');
+    for (const b of document.querySelectorAll('.earth-zoom button')) b.addEventListener('click', () => { globe.zoomBy(Number(b.dataset.zoom)); kick(); });
+    draw(); kick();
+  } catch (err) {
+    globe = null; glCanvas.hidden = true;
+    start2D();
+  }
+}
+if (/[?&]globe=2d\b/.test(location.search) || !glCanvas) start2D(); else startGlobe();

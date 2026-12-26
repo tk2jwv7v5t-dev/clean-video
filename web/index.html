@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261223f">
+<link rel="stylesheet" href="styles.css?v=20261226a">
 </head>
 <body>
   <!-- background glass panels -->
@@ -118,7 +118,13 @@
 
       <div class="earth" id="earth">
         <div class="earth-stage" id="earth-stage" tabindex="0" role="group" aria-label="Earth">
-          <canvas id="earth-canvas" aria-hidden="true"></canvas>
+          <canvas id="earth-gl" aria-hidden="true" hidden></canvas>
+          <canvas id="earth-canvas" aria-hidden="true" hidden></canvas>
+          <div class="earth-loader" aria-hidden="true"><i></i></div>
+          <div class="earth-zoom">
+            <button type="button" data-zoom="1.25" data-i18n-aria="globe.zoomIn" aria-label="Zoom in">+</button>
+            <button type="button" data-zoom="0.8" data-i18n-aria="globe.zoomOut" aria-label="Zoom out">&minus;</button>
+          </div>
           <div class="pop pop-file" id="pop-file" inert>
             <label class="drop" id="drop">
               <input type="file" id="file" accept="video/*,.mkv" hidden>
@@ -238,6 +244,6 @@
     <span class="line"></span>
   </footer>
 
-<script type="module" src="app.js?v=20261223f"></script>
+<script type="module" src="app.js?v=20261226a"></script>
 </body>
 </html>

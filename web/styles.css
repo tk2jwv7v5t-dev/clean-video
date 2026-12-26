@@ -403,3 +403,19 @@ html[lang="ar"] .story-text { font-family: Tajawal, Outfit, sans-serif; }
 .earth .error { text-align: center; }
 .earth .opt { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .pop, #earth-canvas { transition: none; } }
+
+/* 3D globe (earth3d.js): WebGL canvas, loading ring, zoom buttons. The 2D canvas stays as the fallback. */
+#earth-gl { position: absolute; inset: 0; width: 100%; height: 100%; transition: filter .4s; touch-action: pan-y; }
+#earth-gl[hidden], #earth-canvas[hidden] { display: none; }
+.earth-stage.has-pop #earth-gl { filter: brightness(.45) saturate(.9); }
+.earth-loader { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; }
+.earth-stage.loading .earth-loader { display: grid; }
+.earth-loader i { width: 46%; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(140, 200, 255, .18); border-top-color: #8ccaff; background: radial-gradient(circle at 38% 34%, rgba(88, 178, 255, .22), rgba(6, 16, 42, .0) 70%); animation: earth-spin 1.1s linear infinite; }
+@keyframes earth-spin { to { transform: rotate(360deg); } }
+.earth-zoom { position: absolute; inset-inline-end: 2%; bottom: 4%; display: none; flex-direction: column; gap: 8px; z-index: 2; }
+.earth-stage.is3d .earth-zoom { display: flex; }
+.earth-zoom button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(140, 200, 255, .45); background: rgba(6, 16, 42, .62); color: #cfe8ff; font: 600 20px/1 system-ui, sans-serif; cursor: pointer; display: grid; place-items: center; padding: 0; backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent; }
+.earth-zoom button:hover { background: rgba(47, 125, 255, .35); }
+.earth-zoom button:focus-visible { outline: 2px solid #8ccaff; outline-offset: 2px; }
+[data-theme="light"] .earth-zoom button { background: rgba(255, 255, 255, .75); color: #14407a; border-color: rgba(20, 64, 122, .3); }
+@media (prefers-reduced-motion: reduce) { #earth-gl, .earth-loader i { transition: none; animation: none; } }

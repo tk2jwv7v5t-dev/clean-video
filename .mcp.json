@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "effectcraft": {
+      "command": "node",
+      "args": ["${HOME}/effectcraft-tools/effectcraft-mcp-server/dist/bundle.cjs"],
+      "env": { "EFFECTCRAFT_DIR": "${HOME}/effectcraft-tools/effectcraft-0.26.0-linux-x86_64" }
+    }
+  }
+}

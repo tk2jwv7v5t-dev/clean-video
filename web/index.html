@@ -4,14 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="doc.title">Clean Video</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261226a">
+<script>
+// "lite" look for weak devices (low memory / few cores / data saver / reduced motion); ?lite=1 or ?lite=0 (or the nav button) overrides and is remembered
+(function () {
+  var d = document.documentElement, v = null, m = location.search.match(/[?&]lite=([01])/);
+  try { if (m) localStorage.setItem('cv-lite', m[1]); v = localStorage.getItem('cv-lite'); } catch (e) { v = m ? m[1] : null; }
+  var c = navigator.connection || {};
+  var weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || c.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (v === '1' || (v !== '0' && weak)) d.classList.add('lite');
+})();
+</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/inter-400-600-latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/outfit-600-800-latin.woff2">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="styles.css?v=20261226b">
 </head>
 <body>
   <!-- background glass panels -->
   <div class="bg" aria-hidden="true">
+    <span class="ambient"></span>
     <span class="glow glow-bl"></span>
     <span class="glow glow-r"></span>
     <span class="glow glow-tr"></span>
@@ -48,6 +59,9 @@
     </nav>
     <div class="actions">
       <button class="lang-btn" id="lang" type="button" data-i18n="lang.other">العربية</button>
+      <button class="icon-btn" id="lite" type="button" data-i18n-aria="lite.aria" data-i18n-title="lite.aria" aria-label="Lite mode" title="Lite mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.8 5.2 13.4h5.6l-1 7.8 8-10.8h-5.6Z"/></svg>
+      </button>
       <button class="icon-btn" id="theme" data-i18n-aria="theme.aria" aria-label="Toggle theme">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       </button>
@@ -244,6 +258,6 @@
     <span class="line"></span>
   </footer>
 
-<script type="module" src="app.js?v=20261226a"></script>
+<script type="module" src="app.js?v=20261226b"></script>
 </body>
 </html>

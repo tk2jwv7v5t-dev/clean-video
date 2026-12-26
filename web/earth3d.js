@@ -141,7 +141,7 @@ export async function createGlobe({ canvas, stage, textureUrl, onWake, force = f
   const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true;
   map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); map.wrapS = THREE.RepeatWrapping;
   const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshPhongMaterial({
-    map, bumpMap: map, bumpScale: 0.012, specularMap: oceanMask(img), specular: 0x5a8fcf, shininess: 34,
+    map, bumpMap: map, bumpScale: 0.012, specularMap: oceanMask(img), specular: 0x436fa6, shininess: 46,
   }));
   tilt.add(earth);
   earth.add(graticule());
@@ -154,7 +154,7 @@ export async function createGlobe({ canvas, stage, textureUrl, onWake, force = f
   scene.add(new THREE.AmbientLight(0x2a4a86, 1.25));
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.1); sun.position.copy(SUN).multiplyScalar(5); scene.add(sun);
   const blueFill = new THREE.DirectionalLight(0x2f8cff, 1.1); blueFill.position.set(2.5, -0.6, -2.4); scene.add(blueFill);
-  const greenFill = new THREE.PointLight(0x30ffb4, 14, 7, 1.6); greenFill.position.set(1.8, -1.5, 2.2); scene.add(greenFill);
+  const greenFill = new THREE.PointLight(0x30ffb4, 9, 7, 1.6); greenFill.position.set(1.8, -1.5, 2.2); scene.add(greenFill);
 
   // clouds come a moment later so the first picture is not delayed
   let clouds = null;
@@ -205,10 +205,21 @@ export async function createGlobe({ canvas, stage, textureUrl, onWake, force = f
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); api.lost = true; });
   canvas.addEventListener('webglcontextrestored', () => { api.lost = false; onWake?.(); });
 
+  // the sun leans toward the pointer (dir: -1..1 across the globe), eased so it feels like light, not a cursor
+  const light = { x: 0, y: 0, tx: 0, ty: 0 }, sunDir = new THREE.Vector3();
+  const setLight = (nx, ny) => { light.tx = Math.max(-1, Math.min(1, nx)); light.ty = Math.max(-1, Math.min(1, ny)); onWake?.(); };
+  const lightMoving = () => Math.abs(light.tx - light.x) > 0.003 || Math.abs(light.ty - light.y) > 0.003;
+  function applyLight() {
+    light.x += (light.tx - light.x) * 0.12; light.y += (light.ty - light.y) * 0.12;
+    sunDir.set(SUN.x + light.x * 0.55, SUN.y - light.y * 0.45, SUN.z).normalize();
+    sun.position.copy(sunDir).multiplyScalar(5); rim.material.uniforms.uSun.value.copy(sunDir);
+    halo.material.uniforms.uSun.value.set(sunDir.x, sunDir.y).normalize();
+  }
+
   const sp = new Float32Array(9);
   function render(angleDeg, now = performance.now()) {
     if (api.lost) return;
-    resize();
+    resize(); applyLight();
     zoom += (zoomTo - zoom) * 0.2; if (Math.abs(zoomTo - zoom) < 0.002) zoom = zoomTo;
     place();
     const t = now / 1000;
@@ -222,7 +233,7 @@ export async function createGlobe({ canvas, stage, textureUrl, onWake, force = f
 
   const api = {
     lost: false, render, resize: () => { w = h = 0; },
-    zoomBy, animating: () => zoom !== zoomTo || !clouds, pinching: () => pinching,
+    zoomBy, setLight, animating: () => zoom !== zoomTo || !clouds || lightMoving(), pinching: () => pinching,
     dispose() { renderer.dispose(); },
   };
   return api;

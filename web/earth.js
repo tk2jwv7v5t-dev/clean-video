@@ -15,7 +15,7 @@ let tex = null;                        // Uint32Array of RGBA texels
 let N = 0, mask, rowOff, u0, light, rimB, S = 0, img;
 let spin = 0, drift = 0, vel = 0, dragging = false, lastX = 0, lastT = 0;
 let zone = 0, running = false, visible = true, auto = true, lastDraw = 0, idleSince = performance.now();
-const IDLE_MS = 20000;   // the slow idle turn stops after this long without touching it
+const IDLE_MS = 10000;   // the slow idle turn stops after this long without touching it
 
 // zones of the spin angle (degrees, wrapped to 0..360): 0 nothing, 1 file, 2 link
 const zoneOf = (deg) => { const d = ((deg % 360) + 360) % 360; return d < 100 ? 0 : d < 230 ? 1 : 2; };
@@ -111,6 +111,13 @@ stage.addEventListener('pointermove', (e) => {
   lastX = e.clientX; lastT = now; kick();
 });
 function release() { if (dragging) { dragging = false; stage.classList.remove('grab'); if (still.matches) vel = 0; kick(); } }
+// the 3D sun leans toward the mouse while it hovers over the globe (no spin, no idle-timer reset)
+stage.addEventListener('pointermove', (e) => {
+  if (!globe || dragging || e.pointerType !== 'mouse') return;
+  const r = stage.getBoundingClientRect();
+  globe.setLight(((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2);
+});
+stage.addEventListener('pointerleave', () => { if (globe) globe.setLight(0, 0); });
 stage.addEventListener('pointerup', release);
 stage.addEventListener('pointercancel', release);
 stage.addEventListener('keydown', (e) => {
@@ -126,7 +133,7 @@ new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) kic
 let resizeTimer = 0;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (globe) globe.resize(); else build(); kick(); }, 150); });
 
-const earthUrl = new URL('scenes/earth.jpg', document.baseURI).href;
+const earthUrl = new URL('scenes/earth.webp', document.baseURI).href;
 function start2D() {
   canvas.hidden = false; stage.classList.remove('loading'); stage.removeAttribute('aria-busy');
   build();
@@ -155,4 +162,7 @@ async function startGlobe() {
     start2D();
   }
 }
-if (/[?&]globe=2d\b/.test(location.search) || !glCanvas) start2D(); else startGlobe();
+// The 3D part (library + texture) is fetched once the page has settled; weak devices / "lite" mode get the plain 2D Earth.
+const lite = document.documentElement.classList.contains('lite');
+if (lite || /[?&]globe=2d\b/.test(location.search) || !glCanvas) start2D();
+else { stage.classList.add('loading'); (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(startGlobe, { timeout: 1500 }); }

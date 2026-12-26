@@ -9,7 +9,8 @@ import { PROXY_URL } from './local/config.js';
 import { remuxToMp4, RemuxError } from './local/remux.js';
 import { probeLink, classifyFailure, looksLikeMkv, isIOS } from './local/probe.js';
 import { buildStory } from './story.js';
-import './earth.js?v=20261226a';
+import './earth.js?v=20261226b';
+import './fx.js?v=20261226b';
 import { t, setLang, getLang, detectLang } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -69,15 +70,30 @@ function applyMode() {
     $('mode').value = mode;
   }
   applyMode();
-  warmUp();
+  armWarmUp();
 })();
 
-// Start the first two heavy downloads as soon as the page opens (while the person picks a file).
+// The two heavy downloads (image model + its engine, ~14 MB) start when the person reaches the upload area, not when the page opens:
+// someone who only looks at the top of the page never pays for them. Skipped on data saver / slow connections (they load on first use).
+function armWarmUp() {
+  cleanupOldWorker();
+  const slow = navigator.connection?.saveData || /^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType || '');
+  if (mode !== 'local' || slow) return;
+  const stage = document.getElementById('earth-stage');
+  if (!stage || !('IntersectionObserver' in window)) { warmUp(); return; }
+  const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { io.disconnect(); warmUp(); } }, { threshold: 0.25 });
+  io.observe(stage);
+  window.addEventListener('dragenter', () => { io.disconnect(); warmUp(); }, { once: true });
+}
 // An earlier version also installed a service worker; remove it from devices that got it.
-async function warmUp() {
+async function cleanupOldWorker() {
   try { for (const r of await navigator.serviceWorker?.getRegistrations() ?? []) await r.unregister(); } catch { /* ignore */ }
   try { for (const k of await caches.keys()) if (k.startsWith('cv-assets')) await caches.delete(k); } catch { /* ignore */ }
-  if (mode !== 'local' || navigator.connection?.saveData) return;
+}
+let warmed = false;
+function warmUp() {
+  if (warmed) return;
+  warmed = true;
   for (const f of ['models/nudenet-320n.onnx', 'vendor/ort-wasm-simd-threaded.wasm']) {
     fetch(new URL(f, document.baseURI)).then((r) => r.arrayBuffer()).catch(() => {});
   }

@@ -163,11 +163,14 @@ function normalizeLink(raw) {
     return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.') ? u.href : '';
   } catch { return ''; }
 }
+// YouTube pages are not video files, and saving their video would break YouTube's terms, so say so clearly.
+const isYouTube = (href) => /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(new URL(href).hostname);
 $('link-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   $('home-error').textContent = '';
   const link = normalizeLink($('link').value);
   if (!link) { $('home-error').textContent = t('err.badLink'); return; }
+  if (isYouTube(link)) { $('home-error').textContent = t('err.youtube'); return; }
   if (mode === 'local') {
     if (!PROXY_URL) { $('home-error').textContent = t('err.noLink'); return; }
     startLocal({ url: `${PROXY_URL}?url=${encodeURIComponent(link)}` }, link.split('?')[0].split('/').pop() || 'video');

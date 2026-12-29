@@ -527,3 +527,16 @@ html.lite .stars::before, html.lite .fog { animation: none; }
 .voice-bar { margin-top: 14px; height: 8px; }
 html[lang="ar"] .voice-head b { font-family: Tajawal, Outfit, sans-serif; }
 .voice-card[data-off="1"] .voice-actions .btn { display: none; }
+
+/* Voice option under the upload card (home) */
+.voice-opt { margin-top: 10px; padding: 10px 14px; border: 1px solid rgba(140, 200, 255, .4); border-radius: 16px; background: rgba(6, 16, 42, .86); text-align: start; color: var(--muted); }
+.voice-opt-top { display: flex; align-items: center; gap: 10px; }
+.voice-opt-row { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; line-height: 1.4; color: var(--text); }
+.voice-opt-row input { width: 18px; height: 18px; flex: none; accent-color: #58b2ff; }
+.voice-opt.off .voice-opt-row { cursor: default; opacity: .6; }
+.voice-info { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(140, 200, 255, .55); background: transparent; color: #cfe8ff; font: 600 14px/1 system-ui, sans-serif; cursor: pointer; padding: 0; }
+.voice-info:hover, .voice-info[aria-expanded="true"] { background: rgba(47, 125, 255, .35); }
+.voice-opt-more p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.voice-opt-more .voice-opt-cost { color: var(--dim); }
+[data-theme="light"] .voice-opt { background: rgba(255, 255, 255, .86); }
+[data-theme="light"] .voice-info { color: #14407a; border-color: rgba(20, 64, 122, .35); }

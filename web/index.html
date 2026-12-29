@@ -154,6 +154,16 @@
               </span>
               <div class="start-row" id="start-row"><button class="btn" id="start-file" type="button" data-i18n="drop.start">Start Cleaning</button></div>
             </label>
+            <div class="voice-opt" id="voice-opt">
+              <div class="voice-opt-top">
+                <label class="voice-opt-row"><input type="checkbox" id="voice-want"><span data-i18n="voice.optLabel">Keep voices when muting music (optional)</span></label>
+                <button type="button" class="voice-info" id="voice-info" aria-expanded="false" aria-controls="voice-opt-more" data-i18n-aria="voice.infoAria" aria-label="What does this do?">?</button>
+              </div>
+              <div class="voice-opt-more" id="voice-opt-more" hidden>
+                <p id="voice-opt-what" data-i18n="voice.optWhat">Muting music normally silences everything in that part, including people talking. With this on, an AI model (Demucs) removes only the music and keeps the speech. Best for films with music over dialogue.</p>
+                <p class="voice-opt-cost" id="voice-opt-cost"></p>
+              </div>
+            </div>
           </div>
           <div class="pop pop-link" id="pop-link" inert>
             <form class="link-row" id="link-form">

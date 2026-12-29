@@ -540,3 +540,16 @@ html[lang="ar"] .voice-head b { font-family: Tajawal, Outfit, sans-serif; }
 .voice-opt-more .voice-opt-cost { color: var(--dim); }
 [data-theme="light"] .voice-opt { background: rgba(255, 255, 255, .86); }
 [data-theme="light"] .voice-info { color: #14407a; border-color: rgba(20, 64, 122, .35); }
+
+/* Speed choice under the upload card (home) */
+.pop .speed-opt { margin-top: 10px; padding: 8px 14px; justify-content: space-between; border: 1px solid rgba(140, 200, 255, .4); border-radius: 16px; background: rgba(6, 16, 42, .86); color: var(--text); }
+.pop .speed-opt select { max-width: 62%; }
+[data-theme="light"] .pop .speed-opt { background: rgba(255, 255, 255, .86); }
+/* Small screens: the upload card plus its two options is taller than the globe, so hang it from the top and make room below */
+@media (max-width: 700px) {
+  .pop-file { top: 1%; transform: translate(-50%, 0) scale(.6); }
+  .pop-file.on { transform: translate(-50%, 0) scale(1); }
+  .earth-stage { transition: margin-bottom .3s; }
+  .earth-stage:has(.pop-file.on) { margin-bottom: 120px; }
+}
+@media (max-width: 700px) and (max-height: 700px) { .earth-stage:has(.pop-file.on) { margin-bottom: 200px; } }

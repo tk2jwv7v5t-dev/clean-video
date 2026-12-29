@@ -519,6 +519,7 @@ $('voice-btn').addEventListener('click', () => startVoices());
 async function startVoices() {
   const mine = job;
   if (!mine?.local || voiceRun) return;
+  try { voicePlayer.unlock(); } catch { /* no Web Audio: the saved copy still gets the voices */ }
   const sup = voiceSupport();
   if (!sup.ok && (!sup.canTry || !confirm(t('voice.tryConfirm')))) return;
   const secs = mine.mutes.reduce((sum, m) => sum + (m.end - m.start), 0);
@@ -581,6 +582,9 @@ player.addEventListener('seeking', () => {
   if (cut) player.currentTime = Math.min(job.duration, cut.end + 0.05);
 });
 player.addEventListener('play', () => player.__cvAudio?.ac.resume());
+// Phones only allow sound that starts from a tap, so the voice preview is unlocked by any tap once voices exist.
+for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (job?.voices?.length) { try { voicePlayer.unlock(); } catch { /* ignore */ } } }, { passive: true });
+player.addEventListener('play', () => { if (job?.voices?.length) { try { voicePlayer.unlock(); } catch { /* ignore */ } } });
 requestAnimationFrame(enforce);
 
 // ---------- export (server only) ----------

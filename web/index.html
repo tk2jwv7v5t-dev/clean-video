@@ -154,6 +154,9 @@
               </span>
               <div class="start-row" id="start-row"><button class="btn" id="start-file" type="button" data-i18n="drop.start">Start Cleaning</button></div>
             </label>
+            <label class="opt speed-opt" id="speed-wrap"><span data-i18n="speed.label">Speed</span>
+              <select id="speed"><option value="4" data-i18n="speed.fast">Fast</option><option value="2" data-i18n="speed.careful">Careful (slower, more precise)</option></select>
+            </label>
             <div class="voice-opt" id="voice-opt">
               <div class="voice-opt-top">
                 <label class="voice-opt-row"><input type="checkbox" id="voice-want"><span data-i18n="voice.optLabel">Keep voices when muting music (optional)</span></label>
@@ -178,9 +181,6 @@
         </label>
         <div hidden>
           <div class="or" id="or-label" data-i18n="link.or">or paste a video link (MKV, MP4…)</div>
-          <label class="opt" id="speed-wrap"><span data-i18n="speed.label">Speed</span>
-            <select id="speed"><option value="4" data-i18n="speed.fast">Fast</option><option value="2" data-i18n="speed.careful">Careful (slower, more precise)</option></select>
-          </label>
           <p class="hint" id="local-hint" data-i18n="hint.local">Your video is analysed on your own device and never uploaded.</p>
         </div>
       </div>

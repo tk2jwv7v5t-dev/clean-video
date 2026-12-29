@@ -16,6 +16,12 @@ export class VoicePlayer {
     return b;
   }
 
+  /** Phones only start sound from inside a tap: call this from a tap handler once voices exist. */
+  unlock() {
+    this.ac ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+    if (this.ac.state === 'suspended') this.ac.resume();
+  }
+
   stop() {
     if (!this.cur) return;
     const { src, gain } = this.cur;

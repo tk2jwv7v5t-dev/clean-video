@@ -571,7 +571,7 @@ function enforce() {
     voicePlayer.sync(voice, player.currentTime, !player.paused && !player.seeking, player.playbackRate, userMuted ? 0 : player.volume);
     const badge = $('badge');
     badge.classList.toggle('show', mute);
-    badge.textContent = mute ? t(voice ? 'rev.badgeVoice' : 'rev.badge') : '';
+    badge.textContent = mute ? t(voice ? (voicePlayer.ready ? 'rev.badgeVoice' : 'rev.badgeTap') : 'rev.badge') : '';
   } else voicePlayer.stop();
   requestAnimationFrame(enforce);
 }
@@ -586,7 +586,8 @@ player.addEventListener('seeking', () => {
 });
 player.addEventListener('play', () => player.__cvAudio?.ac.resume());
 // Phones only allow sound that starts from a tap, so the voice preview is unlocked by any tap once voices exist.
-for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (job?.voices?.length) { try { voicePlayer.unlock(); } catch { /* ignore */ } } }, { passive: true });
+$('badge').addEventListener('pointerdown', () => { try { voicePlayer.unlock(); } catch { /* ignore */ } });
+for (const ev of ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => { if (job?.voices?.length) { try { voicePlayer.unlock(); } catch { /* ignore */ } } }, { passive: true });
 player.addEventListener('play', () => { if (job?.voices?.length) { try { voicePlayer.unlock(); } catch { /* ignore */ } } });
 requestAnimationFrame(enforce);
 

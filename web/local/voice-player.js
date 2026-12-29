@@ -18,9 +18,26 @@ export class VoicePlayer {
 
   /** Phones only start sound from inside a tap: call this from a tap handler once voices exist. */
   unlock() {
-    this.ac ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
-    if (this.ac.state === 'suspended') this.ac.resume();
+    if (!this.ac) {
+      this.ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+      // iPhone: Web Audio is silenced by the ringer switch and may stay suspended. Playing it through an <audio>
+      // element (a media stream) makes it behave like the video's own sound.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older browsers */ }
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        try {
+          const dest = this.ac.createMediaStreamDestination();
+          const el = new Audio();
+          el.srcObject = dest.stream; el.playsInline = true;
+          this.out = dest; this.el = el;
+        } catch { this.out = null; }
+      }
+    }
+    if (this.ac.state !== 'running') this.ac.resume().catch(() => {});
+    if (this.el && this.el.paused) this.el.play().catch(() => {});
   }
+
+  /** True when sound can come out right now (false: waiting for a tap). */
+  get ready() { return !!this.ac && this.ac.state === 'running' && (!this.el || !this.el.paused); }
 
   stop() {
     if (!this.cur) return;
@@ -32,8 +49,8 @@ export class VoicePlayer {
   /** Call every frame. `range` is the voice that covers the current time (or null), `t` the video time. */
   sync(range, t, playing, rate, volume) {
     if (!range || !playing || !volume) { this.stop(); return; }
-    this.ac ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
-    if (this.ac.state === 'suspended') this.ac.resume();
+    if (!this.ac) this.unlock();
+    else if (!this.ready) this.unlock();
     const want = t - range.start;
     if (this.cur && this.cur.range === range) {
       const have = this.cur.offset + (this.ac.currentTime - this.cur.at) * this.cur.rate;
@@ -44,7 +61,7 @@ export class VoicePlayer {
     src.buffer = this.#buffer(range); src.playbackRate.value = rate;
     gain.gain.setValueAtTime(0, this.ac.currentTime);
     gain.gain.linearRampToValueAtTime(volume, this.ac.currentTime + 0.03);
-    src.connect(gain).connect(this.ac.destination);
+    src.connect(gain).connect(this.out || this.ac.destination);
     src.start(0, Math.max(0, want));
     this.cur = { src, gain, range, offset: want, at: this.ac.currentTime, rate };
   }

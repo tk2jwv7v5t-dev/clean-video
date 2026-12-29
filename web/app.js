@@ -59,6 +59,7 @@ let mode = 'local';
 const canLink = () => (mode === 'server' && hasServer) || (mode === 'local' && !!PROXY_URL);
 
 function applyMode() {
+  $('voice-opt').style.display = mode === 'local' ? '' : 'none';
   $('local-hint').style.display = mode === 'local' ? '' : 'none';
   $('speed-wrap').style.display = mode === 'local' ? '' : 'none';
 }
@@ -103,6 +104,26 @@ function warmUp() {
 }
 $('mode').addEventListener('change', () => { mode = $('mode').value; localStorage.setItem('cv-mode', mode); applyMode(); });
 applyMode();
+
+// ---------- optional: keep voices when muting music (checkbox under the upload card) ----------
+const voiceWant = $('voice-want');
+function renderVoiceOpt() {
+  const sup = voiceSupport();
+  voiceWant.disabled = !sup.ok;
+  if (!sup.ok) voiceWant.checked = false;
+  $('voice-opt').classList.toggle('off', !sup.ok);
+  $('voice-opt-cost').textContent = sup.ok ? t('voice.optCost', { mb: MODEL_MB }) : t(sup.key);
+  $('voice-opt-what').hidden = !sup.ok;        // when unavailable, show only the reason
+  if (!sup.ok) setVoiceInfo(true);              // say why it is unavailable instead of leaving a dead checkbox
+}
+function setVoiceInfo(open) {
+  $('voice-opt-more').hidden = !open;
+  $('voice-info').setAttribute('aria-expanded', String(open));
+}
+$('voice-info').addEventListener('click', () => setVoiceInfo($('voice-opt-more').hidden));
+voiceWant.addEventListener('change', () => localStorage.setItem('cv-voices', voiceWant.checked ? '1' : '0'));
+voiceWant.checked = localStorage.getItem('cv-voices') === '1';
+renderVoiceOpt();
 
 // ---------- views / routing ----------
 let job = null;            // current job (server or local)
@@ -295,7 +316,8 @@ async function startLocal(source, name) {
     localRun = null;
     job = { local: true, id: 'local', name, objectUrl: run.objectUrl, duration: result.duration,
       cuts: result.cuts, mutes: result.mutes, thumbs: result.thumbs, audioOk: result.audioOk,
-      file: source.file || null, url: source.url || null, voices: [], voicesOn: false };
+      file: source.file || null, url: source.url || null, voices: [], voicesOn: false,
+      wantVoices: mode === 'local' && voiceWant.checked && !voiceWant.disabled };
     $('stage').removeChild(player);
     location.hash === '#/local' ? route() : (location.hash = '#/local');
   } catch (e) {
@@ -354,6 +376,11 @@ function openReview() {
   renderSegs();
   renderExport();
   renderVoice();
+  // Ticked on the home page: start preparing the voices as soon as the muted parts are known.
+  if (job.local && job.wantVoices && !job.voiceAuto) {
+    job.voiceAuto = true;
+    if (job.mutes.length && voiceSupport().ok) startVoices();
+  }
 }
 
 function renderWarn() {
@@ -489,7 +516,8 @@ function renderVoice() {
 
 $('voice-use').addEventListener('change', () => { if (job) { job.voicesOn = $('voice-use').checked; if (!job.voicesOn) voicePlayer.stop(); } });
 $('voice-stop').addEventListener('click', () => stopVoices());
-$('voice-btn').addEventListener('click', async () => {
+$('voice-btn').addEventListener('click', () => startVoices());
+async function startVoices() {
   const mine = job;
   if (!mine?.local || voiceRun) return;
   const secs = mine.mutes.reduce((sum, m) => sum + (m.end - m.start), 0);
@@ -522,7 +550,7 @@ $('voice-btn').addEventListener('click', async () => {
     if (mine.voices.length) mine.voicesOn = true;
     if (job === mine) renderVoice();
   }
-});
+}
 
 // Enforce the schedule while watching: skip cuts, mute music (or play only the voices there).
 const inside = (list, t) => list.find((s) => t >= s.start && t < s.end);
@@ -642,6 +670,7 @@ function applyLanguage(lang) {
   buildStory();
   renderDrop();
   if (job && $('view-review').classList.contains('show')) { renderSegs(); renderExport(); renderWarn(); renderVoice(); }
+  renderVoiceOpt();
   if (!drop.classList.contains('has-file')) { $('drop-title').textContent = t('drop.title'); $('drop-text').textContent = t('drop.text'); }
 }
 $('lang').addEventListener('click', () => applyLanguage(getLang() === 'ar' ? 'en' : 'ar'));

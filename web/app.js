@@ -112,7 +112,7 @@ function renderVoiceOpt() {
   voiceWant.disabled = !sup.ok;
   if (!sup.ok) voiceWant.checked = false;
   $('voice-opt').classList.toggle('off', !sup.ok);
-  $('voice-opt-cost').textContent = sup.ok ? t('voice.optCost', { mb: MODEL_MB }) : t(sup.key);
+  $('voice-opt-cost').textContent = sup.ok ? t('voice.optCost', { mb: MODEL_MB }) : t(sup.key) + (sup.canTry ? ' ' + t('voice.tryHint') : '');
   $('voice-opt-what').hidden = !sup.ok;        // when unavailable, show only the reason
   if (!sup.ok) setVoiceInfo(true);              // say why it is unavailable instead of leaving a dead checkbox
 }
@@ -493,10 +493,11 @@ function renderVoice() {
   const busy = voiceRun?.job === job;
   const total = job.mutes.length;
   const ready = job.mutes.filter((m) => covered(job.voices, m.start, m.end)).length;
-  card.dataset.off = sup.ok ? '0' : '1';
+  const usable = sup.ok || sup.canTry;       // phones may try it, at their own risk
+  card.dataset.off = usable ? '0' : '1';
   $('voice-btn').style.display = busy || (total && ready === total) ? 'none' : '';
   $('voice-btn').disabled = !total;
-  $('voice-btn').textContent = t(ready ? 'voice.more' : 'voice.prepare');
+  $('voice-btn').textContent = !sup.ok ? t('voice.try') : t(ready ? 'voice.more' : 'voice.prepare');
   $('voice-stop').style.display = busy ? '' : 'none';
   $('voice-bar').style.display = busy ? '' : 'none';
   $('voice-use-wrap').style.display = job.voices.length ? '' : 'none';
@@ -504,10 +505,11 @@ function renderVoice() {
   if (busy) return;                        // the run writes its own live status
   $('voice-fill').style.width = '0';
   setVoiceStatus(
-    job.voiceNote || (!sup.ok ? t(sup.key)
+    job.voiceNote || (!sup.ok && !sup.canTry ? t(sup.key)
       : !total ? t('voice.st.none')
       : ready === total ? t('voice.st.ready', { n: total })
-      : ready ? t('voice.st.new', { n: total - ready }) : ''),
+      : ready ? t('voice.st.new', { n: total - ready })
+      : !sup.ok ? t('voice.tryNote') : ''),
   );
 }
 
@@ -517,6 +519,8 @@ $('voice-btn').addEventListener('click', () => startVoices());
 async function startVoices() {
   const mine = job;
   if (!mine?.local || voiceRun) return;
+  const sup = voiceSupport();
+  if (!sup.ok && (!sup.canTry || !confirm(t('voice.tryConfirm')))) return;
   const secs = mine.mutes.reduce((sum, m) => sum + (m.end - m.start), 0);
   if (secs > MAX_MUTED_SECONDS) {
     mine.voiceNote = t('voice.toolong', { min: Math.round(secs / 60), max: Math.round(MAX_MUTED_SECONDS / 60) });

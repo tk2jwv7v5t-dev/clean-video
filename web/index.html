@@ -217,6 +217,24 @@
             <div class="hint" data-i18n="rev.thumbs">Thumbnails are blurred. Click one to reveal it.</div>
           </div>
         </div>
+        <div class="voice-card" id="voice-card" style="display:none">
+          <div class="voice-head"><b data-i18n="voice.title">Keep voices when muting music</b><span class="voice-tag" data-i18n="voice.optional">Optional</span></div>
+          <p data-i18n="voice.what">Muting music normally silences everything in that part, including people talking. Voice separation (an AI model called Demucs) splits the sound so only the music is removed and the speech stays.</p>
+          <ul class="voice-facts">
+            <li data-i18n="voice.f1">Best for films where music plays over dialogue.</li>
+            <li id="voice-f2"></li>
+            <li data-i18n="voice.f3">Slow: expect several minutes of work for every minute of muted audio. You can stop at any time.</li>
+            <li data-i18n="voice.f4">Everything happens on this device. Nothing is uploaded.</li>
+            <li data-i18n="voice.f5">Other non-voice sounds in those parts (footsteps, effects) are removed too, and faint traces of music can remain.</li>
+          </ul>
+          <div class="voice-actions">
+            <button class="btn ghost" id="voice-btn" type="button" data-i18n="voice.prepare">Prepare voices</button>
+            <button class="btn danger" id="voice-stop" type="button" style="display:none" data-i18n="voice.stop">Stop</button>
+            <label class="voice-use" id="voice-use-wrap" style="display:none"><input type="checkbox" id="voice-use"><span data-i18n="voice.use">Keep voices in the muted parts</span></label>
+          </div>
+          <div class="progress voice-bar" id="voice-bar" style="display:none"><div id="voice-fill"></div></div>
+          <div class="hint" id="voice-status" aria-live="polite"></div>
+        </div>
         <div class="row-actions">
           <button class="btn" id="export-btn" type="button" data-i18n="rev.save">Save Clean Copy</button>
           <a class="btn ghost" id="download-btn" style="display:none" data-i18n="rev.download">Download</a>

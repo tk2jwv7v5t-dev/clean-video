@@ -1,5 +1,7 @@
 // Saves a clean copy on the device: decodes the video, drops the cut ranges, silences the muted ranges
-// and encodes the result again. Nothing is uploaded. Needs WebCodecs (all current Chrome, Edge, Safari 16.4+).
+// (or keeps only the separated voices there, when they were prepared) and encodes the result again. Nothing is uploaded. Needs WebCodecs (all current Chrome, Edge, Safari 16.4+).
+
+import { findVoice, voiceSample, FADE } from './voices.js';
 
 export class ExportError extends Error {
   constructor(key) { super(key); this.key = key; }
@@ -15,21 +17,31 @@ export function planTimes(cuts) {
   return { isCut: (t) => inside(t, sorted), map: (t) => t - removedBefore(t, sorted) };
 }
 
-/** Removes cut frames and zeroes muted frames of one decoded audio sample. Returns null when nothing is left. */
-export function processAudioFrames(planes, sampleRate, t0, cuts, mutes, map) {
+/** Removes cut frames and zeroes muted frames of one decoded audio sample. Returns null when nothing is left.
+ *  With `voices` (separated voice ranges), muted frames keep the voice instead of going silent. */
+export function processAudioFrames(planes, sampleRate, t0, cuts, mutes, map, voices = null) {
   const n = planes[0].length;
   const keep = [];
   for (let i = 0; i < n; i++) if (!inside(t0 + i / sampleRate, cuts)) keep.push(i);
   if (!keep.length) return null;
-  const out = planes.map((p) => {
+  const nch = planes.length;
+  const out = planes.map((p, c) => {
     const o = new Float32Array(keep.length);
-    for (let k = 0; k < keep.length; k++) o[k] = inside(t0 + keep[k] / sampleRate, mutes) ? 0 : p[keep[k]];
+    for (let k = 0; k < keep.length; k++) {
+      const t = t0 + keep[k] / sampleRate;
+      const m = mutes.find((r) => t >= r.start && t < r.end);
+      if (!m) { o[k] = p[keep[k]]; continue; }
+      const v = voices && findVoice(voices, t);
+      if (!v) { o[k] = 0; continue; }
+      const g = Math.min(1, (t - m.start) / FADE, (m.end - t) / FADE);
+      o[k] = p[keep[k]] * (1 - g) + voiceSample(v, t, c, nch) * g;
+    }
     return o;
   });
   return { planes: out, timestamp: map(t0 + keep[0] / sampleRate) };
 }
 
-export async function exportClean(file, { cuts, mutes, duration, onProgress, signal }) {
+export async function exportClean(file, { cuts, mutes, voices = null, duration, onProgress, signal }) {
   if (file.size > MAX_EXPORT_BYTES) throw new ExportError('err.remuxTooBig');
   if (!('VideoEncoder' in globalThis) || !('AudioEncoder' in globalThis)) throw new ExportError('err.noExport');
   const mb = await import('../vendor/mediabunny.min.mjs');
@@ -81,7 +93,7 @@ export async function exportClean(file, { cuts, mutes, duration, onProgress, sig
       for (let c = 0; c < ch; c++) { const p = new Float32Array(n); s.copyTo(p, { planeIndex: c, format: 'f32-planar' }); planes.push(p); }
       const t0 = s.timestamp;
       s.close();
-      const r = processAudioFrames(planes, sr, t0, cuts, mutes, map);
+      const r = processAudioFrames(planes, sr, t0, cuts, mutes, map, voices);
       if (!r) continue;
       const data = new Float32Array(r.planes.length * r.planes[0].length);
       r.planes.forEach((p, c) => data.set(p, c * p.length));

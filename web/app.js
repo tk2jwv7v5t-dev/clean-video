@@ -5,6 +5,9 @@
 import { analyze, unlockAudio } from './local/analyzer.js';
 import { exportClean, ExportError } from './local/export.js';
 import { normalize } from './local/schedule.js';
+import { findVoice, covered } from './local/voices.js';
+import { VoiceEngine, voiceSupport, prepareVoices, MODEL_MB, MAX_MUTED_SECONDS } from './local/demucs.js';
+import { VoicePlayer } from './local/voice-player.js';
 import { PROXY_URL } from './local/config.js';
 import { remuxToMp4, RemuxError } from './local/remux.js';
 import { probeLink, classifyFailure, looksLikeMkv, isIOS } from './local/probe.js';
@@ -222,6 +225,7 @@ function cancelLocal() {
 }
 
 function releasePlayer() {
+  stopVoices();
   if (job?.objectUrl) URL.revokeObjectURL(job.objectUrl);
   player.removeAttribute('src');
   player.removeAttribute('crossorigin');
@@ -291,7 +295,7 @@ async function startLocal(source, name) {
     localRun = null;
     job = { local: true, id: 'local', name, objectUrl: run.objectUrl, duration: result.duration,
       cuts: result.cuts, mutes: result.mutes, thumbs: result.thumbs, audioOk: result.audioOk,
-      file: source.file || null, url: source.url || null };
+      file: source.file || null, url: source.url || null, voices: [], voicesOn: false };
     $('stage').removeChild(player);
     location.hash === '#/local' ? route() : (location.hash = '#/local');
   } catch (e) {
@@ -349,6 +353,7 @@ function openReview() {
   renderWarn();
   renderSegs();
   renderExport();
+  renderVoice();
 }
 
 function renderWarn() {
@@ -420,6 +425,7 @@ async function save() {
     job.mutes = normalize(segs.mutes, job.duration);
     segs = { cuts: job.cuts.slice(), mutes: job.mutes.slice() };
     renderSegs();
+    renderVoice();
     return;
   }
   try {
@@ -444,7 +450,81 @@ $('add-here').addEventListener('click', () => {
   save();
 });
 
-// Enforce the schedule while watching: skip cuts, mute music.
+// ---------- voices (optional): keep the speech while the music is muted ----------
+let voiceRun = null;                       // { engine, abort, job } while the model is working
+const voicePlayer = new VoicePlayer();
+const setVoiceStatus = (text) => { $('voice-status').textContent = text; };
+
+function stopVoices() {
+  voicePlayer.stop();
+  if (voiceRun) { voiceRun.abort.abort(); voiceRun.engine.dispose(); }
+}
+
+function renderVoice() {
+  const card = $('voice-card');
+  if (!job?.local) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  $('voice-f2').textContent = t('voice.f2', { mb: MODEL_MB });
+  const sup = voiceSupport();
+  const busy = voiceRun?.job === job;
+  const total = job.mutes.length;
+  const ready = job.mutes.filter((m) => covered(job.voices, m.start, m.end)).length;
+  card.dataset.off = sup.ok ? '0' : '1';
+  $('voice-btn').style.display = busy || (total && ready === total) ? 'none' : '';
+  $('voice-btn').disabled = !total;
+  $('voice-btn').textContent = t(ready ? 'voice.more' : 'voice.prepare');
+  $('voice-stop').style.display = busy ? '' : 'none';
+  $('voice-bar').style.display = busy ? '' : 'none';
+  $('voice-use-wrap').style.display = job.voices.length ? '' : 'none';
+  $('voice-use').checked = !!job.voicesOn;
+  if (busy) return;                        // the run writes its own live status
+  $('voice-fill').style.width = '0';
+  setVoiceStatus(
+    job.voiceNote || (!sup.ok ? t(sup.key)
+      : !total ? t('voice.st.none')
+      : ready === total ? t('voice.st.ready', { n: total })
+      : ready ? t('voice.st.new', { n: total - ready }) : ''),
+  );
+}
+
+$('voice-use').addEventListener('change', () => { if (job) { job.voicesOn = $('voice-use').checked; if (!job.voicesOn) voicePlayer.stop(); } });
+$('voice-stop').addEventListener('click', () => stopVoices());
+$('voice-btn').addEventListener('click', async () => {
+  const mine = job;
+  if (!mine?.local || voiceRun) return;
+  const secs = mine.mutes.reduce((sum, m) => sum + (m.end - m.start), 0);
+  if (secs > MAX_MUTED_SECONDS) {
+    mine.voiceNote = t('voice.toolong', { min: Math.round(secs / 60), max: Math.round(MAX_MUTED_SECONDS / 60) });
+    renderVoice();
+    return;
+  }
+  const engine = new VoiceEngine(), abort = new AbortController();
+  voiceRun = { engine, abort, job: mine };
+  mine.voiceNote = '';
+  renderVoice();
+  const fill = $('voice-fill');
+  const onStatus = (s) => {
+    if (s.stage === 'download') { fill.style.width = s.pct + '%'; setVoiceStatus(t('voice.st.download', { pct: s.pct })); }
+    else if (s.stage === 'init') { fill.style.width = '100%'; setVoiceStatus(t('voice.st.init')); }
+    else if (s.stage === 'read') { fill.style.width = (s.total ? (s.done / s.total) * 100 : 0) + '%'; setVoiceStatus(t('voice.st.read')); }
+    else if (s.stage === 'work') { fill.style.width = (s.done / s.total) * 100 + '%'; setVoiceStatus(t('voice.st.work', { done: s.done, total: s.total, left: s.leftMin })); }
+  };
+  try {
+    const file = await ensureLocalFile(mine, (pct) => setVoiceStatus(t('export.fetching', { pct })));
+    await prepareVoices({ file, mutes: mine.mutes, duration: mine.duration, store: mine.voices, engine, signal: abort.signal, onStatus });
+    mine.voiceNote = '';
+  } catch (e) {
+    mine.voiceNote = e?.name === 'AbortError' ? t('voice.st.stopped')
+      : t('voice.fail', { msg: e instanceof ExportError ? t(e.key) : String(e?.message || e).slice(0, 80) });
+  } finally {
+    engine.dispose();
+    if (voiceRun?.engine === engine) voiceRun = null;
+    if (mine.voices.length) mine.voicesOn = true;
+    if (job === mine) renderVoice();
+  }
+});
+
+// Enforce the schedule while watching: skip cuts, mute music (or play only the voices there).
 const inside = (list, t) => list.find((s) => t >= s.start && t < s.end);
 function enforce() {
   if (job && $('view-review').classList.contains('show') && player.readyState > 0) {
@@ -454,10 +534,12 @@ function enforce() {
     const mute = !!inside(segs.mutes, player.currentTime);
     const want = userMuted || mute;
     if (player.muted !== want) { forcingMute = true; player.muted = want; }
+    const voice = mute && job.voicesOn ? findVoice(job.voices, player.currentTime) : null;
+    voicePlayer.sync(voice, player.currentTime, !player.paused && !player.seeking, player.playbackRate, userMuted ? 0 : player.volume);
     const badge = $('badge');
     badge.classList.toggle('show', mute);
-    badge.textContent = mute ? t('rev.badge') : '';
-  }
+    badge.textContent = mute ? t(voice ? 'rev.badgeVoice' : 'rev.badge') : '';
+  } else voicePlayer.stop();
   requestAnimationFrame(enforce);
 }
 player.addEventListener('volumechange', () => {
@@ -501,29 +583,31 @@ async function refreshExport() {
   try { job = await api(`/api/jobs/${job.id}`); renderExport(); } catch { /* retry on next poll */ }
 }
 let localExport = null;
+// The video as a file. A pasted link is fetched whole once, then kept for later steps.
+async function ensureLocalFile(mine, onPct) {
+  if (mine.file) return mine.file;
+  const r = await fetch(mine.url);
+  if (!r.ok) throw new ExportError('err.exportFailed');
+  const total = Number(r.headers.get('content-length')) || 0;
+  const chunks = []; let got = 0; const reader = r.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    onPct(total ? Math.round((got / total) * 100) : Math.round(got / 1048576) + ' MB');
+  }
+  mine.file = new Blob(chunks, { type: r.headers.get('content-type') || 'video/mp4' });
+  return mine.file;
+}
 async function saveLocalCopy() {
   const btn = $('export-btn'), st = $('export-stage');
   const mine = job;
   btn.disabled = true; $('rev-error').textContent = '';
   const ctl = new AbortController();
   try {
-    let file = mine.file;
-    if (!file) {                                   // a link: fetch the whole video once
-      const r = await fetch(mine.url);
-      if (!r.ok) throw new ExportError('err.exportFailed');
-      const total = Number(r.headers.get('content-length')) || 0;
-      const chunks = []; let got = 0; const reader = r.body.getReader();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value); got += value.length;
-        st.textContent = t('export.fetching', { pct: total ? Math.round((got / total) * 100) : Math.round(got / 1048576) + ' MB' });
-      }
-      file = new Blob(chunks, { type: r.headers.get('content-type') || 'video/mp4' });
-      mine.file = file;
-    }
+    const file = await ensureLocalFile(mine, (pct) => { st.textContent = t('export.fetching', { pct }); });
     const out = await exportClean(file, {
-      cuts: mine.cuts, mutes: mine.mutes, duration: mine.duration, signal: ctl.signal,
+      cuts: mine.cuts, mutes: mine.mutes, voices: mine.voicesOn ? mine.voices : null, duration: mine.duration, signal: ctl.signal,
       onProgress: (p) => { st.textContent = t('export.working', { pct: Math.round(p * 100) }); },
     });
     if (localExport?.href) URL.revokeObjectURL(localExport.href);
@@ -557,7 +641,7 @@ function applyLanguage(lang) {
   setLang(lang);
   buildStory();
   renderDrop();
-  if (job && $('view-review').classList.contains('show')) { renderSegs(); renderExport(); renderWarn(); }
+  if (job && $('view-review').classList.contains('show')) { renderSegs(); renderExport(); renderWarn(); renderVoice(); }
   if (!drop.classList.contains('has-file')) { $('drop-title').textContent = t('drop.title'); $('drop-text').textContent = t('drop.text'); }
 }
 $('lang').addEventListener('click', () => applyLanguage(getLang() === 'ar' ? 'en' : 'ar'));

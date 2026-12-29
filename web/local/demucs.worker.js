@@ -18,6 +18,9 @@ async function fetchModel({ url, sha256, bytes }) {
   const hit = cache && await cache.match(url);
   const res = hit || await fetch(url, { mode: 'cors' });
   if (!res.ok) throw new Error(`download failed (${res.status})`);
+  // The cache copy is streamed to storage while we read, so memory never holds a second copy of the model.
+  // It is only trusted after the same hash check when it is read back.
+  const saved = !hit && cache ? cache.put(url, res.clone()).catch(() => {}) : null;
   const total = Number(res.headers.get('content-length')) || bytes;
   const buf = new Uint8Array(total);
   let got = 0;
@@ -31,10 +34,11 @@ async function fetchModel({ url, sha256, bytes }) {
   }
   if (got !== total) throw new Error('incomplete download');
   if (hex(await crypto.subtle.digest('SHA-256', buf)) !== sha256) {
-    if (hit) await cache.delete(url);
+    if (saved) await saved;
+    if (cache) await cache.delete(url);
     throw new Error('the model file failed its integrity check');
   }
-  if (!hit && cache) { try { await cache.put(url, new Response(buf, { headers: { 'content-type': 'application/octet-stream' } })); } catch { /* quota */ } }
+  if (saved) await saved;
   return buf;
 }
 

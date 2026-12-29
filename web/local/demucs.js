@@ -14,13 +14,14 @@ export const MAX_MUTED_SECONDS = 20 * 60;    // keeps the stored voices (16-bit 
 export const PAD = 0.5;                       // seconds of context taken on each side of a muted part
 export const SLOW_FACTOR = 4;                 // first guess: minutes of work per minute of audio, until one chunk has been timed
 
-/** Whether this device can run the model. Returns { ok: true } or { ok: false, key } (key = translation key). */
+/** Whether this device can run the model. Returns { ok: true } or { ok: false, key, canTry? } (key = translation key). */
 export function voiceSupport(nav = globalThis.navigator, wasm = globalThis.WebAssembly) {
   if (!nav || !wasm || typeof Worker === 'undefined') return { ok: false, key: 'voice.unavail.api' };
   const ua = nav.userAgent || '';
   const ios = /iPhone|iPad|iPod/.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
-  if (ios) return { ok: false, key: 'voice.unavail.ios' };
-  if (/Android/.test(ua)) return { ok: false, key: 'voice.unavail.mobile' };
+  // Phones are not blocked for good: they can try it from the review page, at their own risk (the browser may close the page).
+  if (ios) return { ok: false, key: 'voice.unavail.ios', canTry: true };
+  if (/Android/.test(ua)) return { ok: false, key: 'voice.unavail.mobile', canTry: true };
   if (nav.deviceMemory && nav.deviceMemory < 4) return { ok: false, key: 'voice.unavail.mem' };
   return { ok: true };
 }

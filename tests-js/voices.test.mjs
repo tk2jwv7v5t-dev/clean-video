@@ -74,9 +74,9 @@ test('voiceSupport turns phones and low-memory devices away', () => {
   const wasm = {};
   globalThis.Worker ??= class {};
   assert.equal(voiceSupport({ userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/130', platform: 'Win32', maxTouchPoints: 0, deviceMemory: 8 }, wasm).ok, true);
-  assert.equal(voiceSupport({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)', platform: 'iPhone', maxTouchPoints: 5 }, wasm).key, 'voice.unavail.ios');
+  assert.deepEqual(voiceSupport({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)', platform: 'iPhone', maxTouchPoints: 5 }, wasm), { ok: false, key: 'voice.unavail.ios', canTry: true });
   assert.equal(voiceSupport({ userAgent: 'Macintosh', platform: 'MacIntel', maxTouchPoints: 5 }, wasm).key, 'voice.unavail.ios');   // iPad in desktop mode
   assert.equal(voiceSupport({ userAgent: 'Mozilla/5.0 (Linux; Android 14)', platform: 'Linux armv8l', maxTouchPoints: 5 }, wasm).key, 'voice.unavail.mobile');
-  assert.equal(voiceSupport({ userAgent: 'Chrome', platform: 'Win32', maxTouchPoints: 0, deviceMemory: 2 }, wasm).key, 'voice.unavail.mem');
+  assert.deepEqual(voiceSupport({ userAgent: 'Chrome', platform: 'Win32', maxTouchPoints: 0, deviceMemory: 2 }, wasm), { ok: false, key: 'voice.unavail.mem' });   // no override for a computer that is too small
   assert.equal(voiceSupport({ userAgent: 'Chrome', platform: 'Win32' }, null).key, 'voice.unavail.api');
 });
